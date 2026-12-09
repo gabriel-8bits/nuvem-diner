@@ -125,11 +125,6 @@ git push -u origin main
 
 > O arquivo precisa se chamar `index.html` para abrir direto na raiz da URL.
 
-### 4. Divulgar
-
-- Gere um **QR code** da URL para a turma acessar pelo celular.
-- Cole o link no slide inicial da mentoria.
-
 ---
 
 ## 🔄 Atualizar a versão publicada
