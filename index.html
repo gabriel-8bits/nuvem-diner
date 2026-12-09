@@ -147,7 +147,7 @@
   .hintbtn:hover{background:rgba(255,209,102,.18); transform:translateY(-1px)}
   .cards{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
   .svc{
-    position:relative; display:flex; align-items:center; gap:8px; min-height:56px;
+    position:relative; display:flex; align-items:center; gap:8px; min-height:56px; min-width:0;
     padding:7px 10px 7px 8px; border-radius:12px; border:1px solid var(--line);
     border-top:3px solid var(--c); cursor:grab; touch-action:none; text-align:left; color:var(--ink);
     background:linear-gradient(180deg,var(--panel2),var(--panel));
@@ -220,6 +220,40 @@
     body{overflow:auto}
     #app{height:auto; min-height:100vh}
     .floor{min-height:260px}
+  }
+  @media (max-width:520px){
+    #app{padding:8px 8px 10px; gap:8px}
+    .topbar{gap:6px; min-height:0}
+    .brand{font-size:15px}
+    .brand small{display:none}
+    .stats{gap:5px}
+    .stat{padding:3px 8px; font-size:12px; gap:4px}
+    .stat b{font-size:12px}
+    .iconbtn{width:28px; height:28px; border-radius:8px; font-size:14px}
+    .tables{gap:6px}
+    .table{padding:5px; border-radius:12px}
+    .cust{padding:7px; gap:5px; border-width:2px; border-radius:10px}
+    .bubble{font-size:10.5px; line-height:1.3; padding:6px 7px}
+    .pat{height:6px}
+    .who{font-size:10px; gap:5px}
+    .avatar{font-size:20px}
+    .feedback{font-size:11.5px; padding:6px 9px; min-height:34px}
+    .menuHead h2{font-size:10px}
+    .hintbtn{font-size:11px; padding:4px 9px}
+    .cards{gap:6px}
+    .svc{min-height:50px; padding:5px 6px; gap:5px}
+    .svc .ico{font-size:17px}
+    .svc .meta b{font-size:11px}
+    .svc .meta small{font-size:8.5px}
+    .svc .kbd{display:none}
+    .modal{padding:18px 16px; border-radius:14px}
+    .modal h1{font-size:22px}
+    .rules{font-size:12.5px; gap:6px}
+    .logoBig{font-size:34px}
+    .scoreRow>div{min-width:70px; padding:6px 10px}
+    .scoreRow b{font-size:18px}
+    .btn{padding:10px 20px; font-size:14px}
+    .pop{font-size:14px}
   }
 </style>
 </head>
