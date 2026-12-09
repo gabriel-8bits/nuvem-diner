@@ -8,7 +8,7 @@ Cada cliente é uma carga de trabalho com um pedido em linguagem de negócio. Vo
 
 ## 🚀 Jogar
 
-- **Online:** `https://SEU-USUARIO.github.io/nuvem-diner/` *(preencha depois do deploy)*
+- **Online:** `https://gabriel-8bits.github.io/nuvem-diner/`
 - **Offline:** abra o `index.html` no navegador (funciona sem internet e sem instalação).
 
 ---
