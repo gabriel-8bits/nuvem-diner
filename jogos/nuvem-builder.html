@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Builder · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --aws:#ff9900; --gold:#ffd166;
+    --bg0:#061018; --bg1:#0b1a24;
+    --panel:#0f202b; --panel2:#152c3a;
+    --line:#24404f; --ink:#eaf4f8; --muted:#8fa8b8;
+    --cream:#fff6e6; --inkDark:#1d2433;
+    --good:#35d07f; --bad:#ff5d73;
+    --compute:#ff9900; --storage:#8bc34a; --database:#4aa8ff; --network:#a78bfa;
+    --security:#ff6b81; --management:#7dd3fc; --integration:#f472b6;
+  }
+  html,body{height:100%}
+  body{
+    margin:0; min-height:100vh; overflow:hidden; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 20% -10%, rgba(255,153,0,.10), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(53,208,127,.10), transparent 60%),
+      linear-gradient(180deg,var(--bg1),var(--bg0));
+  }
+  #app{
+    height:100vh; max-width:1440px; margin:0 auto; padding:10px 16px 12px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  /* ---------- topbar ---------- */
+  .topbar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:44px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.3px; white-space:nowrap}
+  .brand small{
+    font-size:10px; font-weight:800; letter-spacing:.14em; color:#1b1200;
+    background:var(--aws); border-radius:99px; padding:3px 8px; margin-left:6px; vertical-align:2px;
+  }
+  .stats{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .stat{
+    display:flex; align-items:center; gap:6px; font-size:14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:99px; padding:4px 12px;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat b{color:var(--gold); font-size:15px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer;
+    display:grid; place-items:center; transition:.15s;
+  }
+  .iconbtn:hover{border-color:var(--aws); transform:translateY(-1px)}
+  .iconbtn.off{opacity:.4}
+  /* ---------- barra da ideia ---------- */
+  .ideaBar{
+    display:flex; align-items:center; gap:12px; padding:8px 14px; min-height:48px; flex-wrap:wrap;
+    background:linear-gradient(180deg,#fff8ec,#ffefd4); color:var(--inkDark);
+    border-radius:14px; border:3px dashed #d9b45a; box-shadow:0 8px 20px rgba(0,0,0,.3);
+  }
+  .ideaBar .ilbl{
+    flex:none; font-size:10px; font-weight:900; letter-spacing:.12em; text-transform:uppercase;
+    color:#8a5a00; background:#ffe6a8; border-radius:99px; padding:4px 9px;
+  }
+  .ideaBar p{margin:0; font-size:14px; font-weight:800; line-height:1.3; flex:1; min-width:180px}
+  .ideaBar .tipo{font-size:11px; font-weight:800; color:#6d5a36; background:#fff; border:1px solid #d9c39a; border-radius:99px; padding:3px 9px}
+  .ideaBar .ghost{
+    flex:none; background:#fff; border:1px solid #d9c39a; color:#6b4a00; border-radius:9px;
+    padding:6px 11px; font:inherit; font-weight:800; font-size:12px; cursor:pointer;
+  }
+  .ideaBar .ghost:hover{border-color:var(--aws)}
+  /* ---------- slots ---------- */
+  .slots{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .slot{
+    position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+    min-height:92px; padding:9px 11px; border-radius:12px; border:2px dashed var(--line);
+    background:rgba(255,255,255,.02); color:var(--muted); font-family:inherit; text-align:left; cursor:pointer;
+    transition:.15s;
+  }
+  .slot:hover{border-color:var(--aws)}
+  .slot.sel{border-color:var(--aws); box-shadow:0 0 0 3px rgba(255,153,0,.18)}
+  .slot.filled{border-style:solid; border-color:var(--c,var(--aws)); background:var(--panel2); color:var(--ink)}
+  .slot .sNome{font-size:10px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--gold)}
+  .slot .sPerg{font-size:11.5px; line-height:1.25; color:var(--muted)}
+  .slot .sPick{margin-top:auto; display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:900; color:var(--ink)}
+  .slot .sPick .ico{font-size:20px}
+  .slot .sPick .mais{color:var(--muted); font-weight:700}
+  .slot .num{
+    position:absolute; top:7px; right:9px; font-size:10px; font-weight:900;
+    color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:0 4px;
+  }
+  /* ---------- paleta ---------- */
+  .pantry{flex:none}
+  .phead{display:flex; align-items:center; gap:12px; margin-bottom:6px}
+  .phead h2{margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800}
+  .phead .count{margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .cards{display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+  .ing{
+    position:relative; display:flex; align-items:center; gap:8px; min-height:52px; min-width:0;
+    padding:6px 10px 6px 8px; border-radius:12px; border:1px solid var(--line);
+    border-top:3px solid var(--c); cursor:pointer; text-align:left; color:var(--ink);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    font-family:inherit; transition:.15s;
+  }
+  .ing:hover{transform:translateY(-2px); border-color:var(--c); box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .ing .ico{font-size:20px; line-height:1; flex:none}
+  .ing .meta{display:flex; flex-direction:column; min-width:0}
+  .ing .meta b{font-size:12.5px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ing .meta small{font-size:9.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  /* ---------- rodapé ---------- */
+  .bottom{display:flex; align-items:center; gap:10px; min-height:44px}
+  .msg{
+    flex:1; font-size:13px; line-height:1.35; padding:8px 14px; border-radius:10px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--ink);
+  }
+  .msg b{color:var(--gold)}
+  .btn{
+    background:linear-gradient(180deg,#ffb347,#ff9900); color:#1b1200; border:0; border-radius:12px;
+    padding:11px 22px; font-weight:900; font-size:14px; cursor:pointer; font-family:inherit;
+    box-shadow:0 5px 0 #b36b00; transition:.1s; white-space:nowrap;
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 3px 0 #b36b00}
+  .btn:disabled{opacity:.4; cursor:not-allowed}
+  .btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--line); box-shadow:none}
+  .btn:focus-visible{outline:3px solid #fff; outline-offset:3px}
+  /* ---------- overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    padding:18px; background:rgba(3,8,14,.8); backdrop-filter:blur(4px);
+  }
+  .overlay.open{display:flex}
+  .modal{
+    width:100%; max-width:700px; max-height:92vh; overflow:auto; text-align:center;
+    background:linear-gradient(180deg,#132733,#0c1a24); border:1px solid var(--line);
+    border-radius:20px; padding:24px 28px; box-shadow:0 30px 80px rgba(0,0,0,.6);
+    animation:modalIn .25s ease;
+  }
+  @keyframes modalIn{from{opacity:0; transform:translateY(12px) scale(.98)} to{opacity:1; transform:none}}
+  .modal h1{margin:6px 0 4px; font-size:28px}
+  .modal .sub{margin:0; color:var(--muted); font-size:14px}
+  .logoBig{font-size:46px; line-height:1}
+  .rules{
+    text-align:left; margin:14px auto 16px; max-width:560px; padding:0; list-style:none;
+    display:flex; flex-direction:column; gap:8px; font-size:14px; color:#c9dbe4; line-height:1.35;
+  }
+  .sense{color:var(--muted); font-size:12.5px; margin:12px 0 16px}
+  .ideaForm{max-width:560px; margin:0 auto; text-align:left}
+  .ideaForm label{display:block; font-size:12px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
+  .ideaForm textarea{
+    width:100%; min-height:92px; resize:vertical; border-radius:12px; border:2px solid var(--line);
+    background:#0a1620; color:var(--ink); padding:11px 12px; font:inherit; font-size:14px; line-height:1.4;
+  }
+  .ideaForm textarea:focus{outline:3px solid var(--aws); outline-offset:1px; border-color:var(--aws)}
+  .chips{display:flex; gap:6px; flex-wrap:wrap; margin:9px 0 14px}
+  .chipBtn{
+    background:rgba(255,255,255,.05); color:var(--ink); border:1px solid var(--line);
+    border-radius:99px; padding:5px 11px; font:inherit; font-size:11.5px; font-weight:800; cursor:pointer;
+  }
+  .chipBtn:hover{border-color:var(--aws); color:var(--gold)}
+  .formRow{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
+  /* ---------- resultado ---------- */
+  .resHead{display:flex; align-items:center; gap:20px; text-align:left; margin:6px 0 14px}
+  .dial{
+    --p:0; --dialc:var(--good);
+    width:118px; height:118px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:conic-gradient(var(--dialc) calc(var(--p) * 1%), rgba(255,255,255,.08) 0);
+  }
+  .dial>div{
+    width:92px; height:92px; border-radius:50%; background:#0d1c26; display:grid;
+    place-items:center; align-content:center; line-height:1;
+  }
+  .dial b{font-size:27px; color:var(--dialc); font-variant-numeric:tabular-nums}
+  .dial span{font-size:8.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:4px}
+  .resHead h2{margin:0 0 4px; font-size:24px}
+  .resHead p{margin:0; color:var(--muted); font-size:13px; line-height:1.4}
+  .secTitle{margin:16px 0 8px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800; text-align:left}
+  .fb{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; text-align:left}
+  .fb li{
+    display:flex; gap:9px; align-items:flex-start; padding:8px 11px; border-radius:10px;
+    background:rgba(255,255,255,.03); border-left:4px solid var(--line); font-size:12.5px; line-height:1.35;
+  }
+  .fb li .sico{font-size:15px; flex:none; line-height:1.2}
+  .fb li .sname{font-weight:900}
+  .fb li .tag{
+    font-size:9px; text-transform:uppercase; letter-spacing:.08em; border-radius:99px;
+    padding:1px 6px; background:rgba(255,255,255,.08); color:var(--muted); white-space:nowrap;
+  }
+  .fb li .why{color:#c4d4dd; display:block; margin-top:2px}
+  .fb li.ok{border-left-color:var(--good)}
+  .fb li.bad{border-left-color:var(--bad)}
+  .refBox{
+    margin:14px 0 4px; padding:10px 12px; border-radius:10px; text-align:left;
+    background:rgba(255,153,0,.08); border:1px solid rgba(255,153,0,.3); font-size:12.5px;
+  }
+  .refBox b{color:var(--gold)}
+  .tipBox{
+    margin:10px 0 16px; padding:10px 12px; border-radius:10px; text-align:left;
+    background:rgba(167,139,250,.08); border:1px solid rgba(167,139,250,.3); font-size:12.5px;
+  }
+  .tipBox b{color:var(--network)}
+  .scoreRow{display:flex; gap:10px; justify-content:center; margin:16px 0 6px; flex-wrap:wrap}
+  .scoreRow>div{
+    background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:12px;
+    padding:8px 14px; min-width:86px; display:flex; flex-direction:column; gap:2px;
+  }
+  .scoreRow b{font-size:22px; color:var(--aws); font-variant-numeric:tabular-nums}
+  .scoreRow span{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+  /* ---------- acessibilidade ---------- */
+  .skip{position:fixed; left:12px; top:-64px; z-index:300; background:var(--gold); color:#1b1200; padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+  :focus-visible{outline:3px solid #fff; outline-offset:2px}
+  #app:focus{outline:none}
+  .a11y-contrast{--muted:#e8f1f6; --line:#7d9caf; --panel:#000; --panel2:#0b161d; background:#000}
+  .a11y-big .msg,.a11y-big .slot .sPerg,.a11y-big .ing .meta b,.a11y-big .rules,.a11y-big .fb li,.a11y-big .ideaForm textarea,.a11y-big .ideaBar p{font-size:1.2em !important}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+  @media (prefers-contrast: more){:root{--muted:#e8f1f6; --line:#7d9caf}}
+  @media (forced-colors: active){.btn,.iconbtn,.ing,.slot,.chipBtn,.ghost{border:1px solid ButtonText}}
+  .a11yPanel{position:fixed; inset:0; z-index:250; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.72)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:400px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.6); text-align:left}
+  .a11yBox h2{margin:0 0 12px; font-size:19px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--aws); flex:none}
+  .a11yNote{font-size:11.5px; color:var(--muted); margin:8px 0 0}
+  .a11yBox .btn{width:100%; margin-top:14px}
+  /* ---------- responsive ---------- */
+  @media (max-width:1100px){ .cards{grid-template-columns:repeat(4,1fr)} }
+  @media (max-width:900px), (max-height:680px){
+    body{overflow:auto}
+    #app{height:auto; min-height:100vh}
+    .slots{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:620px){
+    #app{padding:8px 8px 10px; gap:6px}
+    .brand{font-size:15px}
+    .brand small{display:none}
+    .stat{padding:3px 8px; font-size:12px; gap:4px}
+    .stat b{font-size:12px}
+    .iconbtn{width:28px; height:28px; border-radius:8px; font-size:14px}
+    .cards{grid-template-columns:repeat(3,1fr); gap:6px}
+    .ing{min-height:46px; padding:5px 6px; gap:5px}
+    .ing .ico{font-size:16px}
+    .ing .meta b{font-size:10.5px}
+    .ing .meta small{font-size:8.5px}
+    .slots{grid-template-columns:1fr 1fr}
+    .slot{min-height:80px; padding:7px 8px}
+    .ideaBar{padding:7px 10px; gap:8px}
+    .ideaBar p{font-size:12px}
+    .modal{padding:18px 16px}
+    .modal h1{font-size:22px}
+    .rules{font-size:12.5px; gap:6px}
+    .logoBig{font-size:34px}
+    .resHead{flex-direction:column; text-align:center; align-items:center}
+    .dial{width:100px; height:100px}
+    .dial>div{width:78px; height:78px}
+    .dial b{font-size:23px}
+    .resHead h2{font-size:20px}
+    .a11yBox{padding:16px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Pular para o jogo</a>
+<div id="app" tabindex="-1">
+  <header class="topbar">
+    <div class="brand">🏗️ Nuvem Builder <small>CLF-C02</small></div>
+    <div class="stats">
+      <div class="stat" id="statTipo" hidden>💡 <b id="hudTipo">—</b></div>
+      <button class="iconbtn" id="btnHub" title="Voltar ao hub de jogos">🏠</button>
+      <button class="iconbtn" id="btnSound" title="Liga/desliga o som">🔊</button>
+      <button class="iconbtn" id="btnMusic" title="Trilha sonora: ligada">🎵</button>
+      <button class="iconbtn" id="btnHelp" title="Como jogar">❓</button>
+      <button class="iconbtn" id="btnA11y" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+    </div>
+  </header>
+
+  <section class="ideaBar" id="ideaBar" hidden>
+    <span class="ilbl">💡 Sua ideia</span>
+    <p id="ideaText">—</p>
+    <span class="tipo" id="ideaType">Tipo: —</span>
+    <button class="ghost" id="btnChangeIdea">✏️ Trocar ideia</button>
+  </section>
+
+  <section class="slots" id="slots" aria-label="Camadas do projeto"></section>
+
+  <section class="pantry">
+    <div class="phead">
+      <h2>Ferramentas AWS</h2>
+      <span class="count" id="pickInfo">0/4 camadas</span>
+    </div>
+    <div class="cards" id="palette"></div>
+  </section>
+
+  <div class="bottom">
+    <div class="msg" id="msg" role="status" aria-live="polite">Descreva sua ideia para começar.</div>
+    <button class="btn ghost" id="btnClear">Limpar</button>
+    <button class="btn" id="btnEval" disabled>Avaliar projeto</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Janela do jogo"></div>
+
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btn" id="a11yClose">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= DADOS AWS ================= */
+const CATS = {
+  compute:{label:'Computação', css:'--compute'},
+  storage:{label:'Armazenamento', css:'--storage'},
+  database:{label:'Banco de dados', css:'--database'},
+  network:{label:'Rede', css:'--network'},
+  security:{label:'Segurança', css:'--security'},
+  management:{label:'Gerenciamento', css:'--management'},
+  integration:{label:'Integração', css:'--integration'},
+};
+
+const ING = {
+  ec2:{name:'EC2', icon:'🖥️', cat:'compute', role:'servidor virtual com controle total do sistema operacional'},
+  lambda:{name:'Lambda', icon:'⚡', cat:'compute', role:'executa código por evento sem servidor para administrar'},
+  s3:{name:'S3', icon:'📦', cat:'storage', role:'armazenamento de objetos durável e escalável'},
+  ebs:{name:'EBS', icon:'💾', cat:'storage', role:'disco em bloco ligado a uma instância EC2'},
+  efs:{name:'EFS', icon:'🗂️', cat:'storage', role:'sistema de arquivos compartilhado entre instâncias Linux'},
+  rds:{name:'RDS', icon:'🗄️', cat:'database', role:'banco relacional gerenciado (MySQL, PostgreSQL...)'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', cat:'database', role:'banco NoSQL chave-valor de baixa latência'},
+  cloudfront:{name:'CloudFront', icon:'🌐', cat:'network', role:'CDN com cache na borda, perto do usuário'},
+  route53:{name:'Route 53', icon:'🧭', cat:'network', role:'DNS gerenciado e registro de domínios'},
+  vpc:{name:'VPC', icon:'🕸️', cat:'network', role:'rede virtual isolada com sub-redes'},
+  elb:{name:'ELB', icon:'⚖️', cat:'network', role:'distribui tráfego entre vários alvos'},
+  apigw:{name:'API Gateway', icon:'🚪', cat:'network', role:'porta de entrada gerenciada para APIs HTTP'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', cat:'management', role:'ajusta a capacidade conforme a demanda'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', cat:'management', role:'métricas, logs e alarmes'},
+  sqs:{name:'SQS', icon:'📬', cat:'integration', role:'fila de mensagens para desacoplar'},
+  sns:{name:'SNS', icon:'📣', cat:'integration', role:'notificações pub/sub para vários assinantes'},
+  iam:{name:'IAM', icon:'🔐', cat:'security', role:'usuários, papéis e permissões'},
+  kms:{name:'KMS', icon:'🔑', cat:'security', role:'gerencia chaves de criptografia'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', cat:'management', role:'registra chamadas de API e ações de usuários'},
+  waf:{name:'WAF', icon:'🛡️', cat:'security', role:'filtra requisições HTTP maliciosas'},
+  shield:{name:'Shield', icon:'🚧', cat:'security', role:'proteção gerenciada contra ataques DDoS'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', cat:'security', role:'guarda e rotaciona senhas e chaves'},
+  athena:{name:'Athena', icon:'🔎', cat:'database', role:'consulta dados no S3 com SQL, sem servidor'},
+  kinesis:{name:'Kinesis', icon:'🌊', cat:'integration', role:'processa fluxos de dados em tempo real'},
+};
+
+/* ================= CAMADAS ================= */
+const LAYERS = {
+  entrada:{nome:'Entrada', pergunta:'Como o público chega ao projeto?', best:'cloudfront', ok:['cloudfront','route53','elb','apigw'],
+    why:'CloudFront entrega o conteúdo pela borda, com HTTPS e baixa latência; Route 53 resolve o domínio e o ELB distribui o tráfego.'},
+  front:{nome:'Front-end', pergunta:'Onde hospedar a interface do site?', best:'s3', ok:['s3','cloudfront'],
+    why:'S3 hospeda o site estático e o CloudFront acelera a entrega pela borda.'},
+  backend:{nome:'Back-end', pergunta:'Onde roda a lógica da aplicação?', best:'lambda', ok:['lambda','apigw','ec2'],
+    why:'Lambda executa por evento sem servidor para administrar; API Gateway expõe a API HTTP.'},
+  servidor:{nome:'Servidor', pergunta:'Onde roda o serviço com controle do SO?', best:'ec2', ok:['ec2','autoscaling'],
+    why:'EC2 dá controle total do servidor e o Auto Scaling ajusta a frota conforme a demanda.'},
+  bancoRel:{nome:'Banco de dados', pergunta:'Onde guardar dados consultados com SQL?', best:'rds', ok:['rds'],
+    why:'RDS é o banco relacional gerenciado, com backup automático e réplica.'},
+  bancoNo:{nome:'Banco de dados', pergunta:'Onde guardar dados com baixa latência?', best:'dynamodb', ok:['dynamodb'],
+    why:'DynamoDB é NoSQL gerenciado, com latência de milissegundos e escala automática.'},
+  arquivos:{nome:'Arquivos', pergunta:'Onde guardar imagens, vídeos e backups?', best:'s3', ok:['s3'],
+    why:'S3 guarda objetos com durabilidade de 11 noves e classes de arquivamento.'},
+  fila:{nome:'Mensageria', pergunta:'Como desacoplar quem gera de quem processa?', best:'sqs', ok:['sqs','sns'],
+    why:'SQS enfileira mensagens para processamento assíncrono; SNS é para notificar vários assinantes.'},
+  monitor:{nome:'Operação', pergunta:'Como acompanhar a saúde do projeto?', best:'cloudwatch', ok:['cloudwatch'],
+    why:'CloudWatch reúne métricas, logs e alarmes em um só lugar.'},
+  escala:{nome:'Escala', pergunta:'Como aguentar picos de acesso?', best:'autoscaling', ok:['autoscaling','elb'],
+    why:'Auto Scaling ajusta a frota e o ELB distribui o tráfego entre as instâncias.'},
+  seguranca:{nome:'Segurança', pergunta:'Como controlar acessos e proteger dados?', best:'iam', ok:['iam','kms','secretsmanager'],
+    why:'IAM controla permissões, KMS protege as chaves e Secrets Manager guarda segredos com rotação.'},
+  entrega:{nome:'Entrega de vídeo', pergunta:'Como entregar vídeo rápido no mundo todo?', best:'cloudfront', ok:['cloudfront','s3'],
+    why:'CloudFront faz cache na borda do conteúdo que fica no S3.'},
+};
+
+/* ================= PROJETOS ================= */
+const PROJECTS = [
+  {id:'loja', nome:'Loja virtual', kws:['loja','ecommerce','e-commerce','venda','produto','carrinho','marketplace','cliente'],
+   ideia:'Quero criar uma loja virtual para vender camisetas, com carrinho, cadastro de clientes e pagamento.',
+   layers:['entrada','servidor','bancoRel','monitor'], tip:'Em e-commerce, pense em disponibilidade do banco e em picos de promoção.'},
+  {id:'site', nome:'Site ou portfólio', kws:['site','portfólio','portfolio','landing','página','pagina','blog','institucional'],
+   ideia:'Quero publicar um site de portfólio com meu currículo, fotos e um blog simples.',
+   layers:['front','entrada','arquivos','seguranca'], tip:'Site estático é o caso clássico de S3 + CloudFront.'},
+  {id:'app', nome:'Aplicativo ou API', kws:['app','aplicativo','api','backend','mobile','sistema','startup','serviço','servico'],
+   ideia:'Quero criar um aplicativo com cadastro de usuários, uma API e notificações.',
+   layers:['entrada','backend','bancoNo','monitor'], tip:'Sem servidor: API Gateway + Lambda + DynamoDB resolve muita coisa.'},
+  {id:'video', nome:'Plataforma de vídeos', kws:['vídeo','video','streaming','filme','curso','aula','música','musica','mídia','midia'],
+   ideia:'Quero criar uma plataforma de cursos em vídeo, com catálogo e aulas gravadas.',
+   layers:['entrada','arquivos','entrega','monitor'], tip:'Vídeo = S3 como origem + CloudFront para a borda.'},
+  {id:'chat', nome:'Chat ou notificações', kws:['chat','mensagem','notificação','notificacao','whatsapp','comunicação','comunicacao','delivery','entrega'],
+   ideia:'Quero criar um app de delivery com chat entre cliente e entregador e notificações.',
+   layers:['entrada','backend','fila','bancoNo'], tip:'Desacople com SQS e notifique com SNS.'},
+  {id:'dados', nome:'Dashboard de dados', kws:['dados','dashboard','relatório','relatorio','análise','analise','bi','métrica','metrica','dataset','log'],
+   ideia:'Quero criar um dashboard para analisar os logs do meu sistema e gerar relatórios.',
+   layers:['arquivos','backend','bancoRel','monitor'], tip:'Dados no S3 podem ser consultados com SQL no Athena.'},
+  {id:'iot', nome:'Projeto de IoT', kws:['iot','sensor','dispositivo','casa inteligente','robô','robo'],
+   ideia:'Quero conectar sensores da minha casa e acompanhar temperatura e umidade em tempo real.',
+   layers:['fila','bancoNo','backend','monitor'], tip:'Fluxo contínuo de eventos pede Kinesis ou SQS + Lambda.'},
+  {id:'financas', nome:'Sistema financeiro', kws:['banco','financeiro','finança','financa','pagamento','dinheiro','investimento','fintech'],
+   ideia:'Quero criar um sistema de controle financeiro pessoal com relatórios e backups.',
+   layers:['entrada','servidor','bancoRel','seguranca'], tip:'Dados financeiros pedem banco relacional + criptografia + IAM.'},
+  {id:'game', nome:'Jogo online', kws:['jogo','game','multiplayer','ranking','fase'],
+   ideia:'Quero fazer um jogo online com ranking de jogadores e upload de imagens.',
+   layers:['entrada','servidor','bancoNo','escala'], tip:'Ranking global combina DynamoDB com baixa latência e escala.'},
+  {id:'educacao', nome:'Plataforma de ensino', kws:['escola','curso','ensino','estudante','aluno','mentoria','educação','educacao'],
+   ideia:'Quero criar uma plataforma de mentoria com aulas, exercícios e acompanhamento de alunos.',
+   layers:['entrada','backend','arquivos','monitor'], tip:'Aulas + exercícios = Lambda, DynamoDB e S3.'},
+];
+const GENERIC = {id:'web', nome:'App web (genérico)', kws:[], layers:['entrada','backend','bancoRel','monitor'], tip:'Sem um tipo específico, usei uma base de app web: entrada, back-end, banco e operação.'};
+
+/* ================= ESTADO ================= */
+const state = {
+  started:false, archetype:null, idea:'', picks:[null, null, null, null], selected:0,
+  soundOn:true, musicOn:true,
+};
+
+/* ================= DOM ================= */
+const $ = (sel) => document.querySelector(sel);
+const overlayEl = $('#overlay');
+const msgEl = $('#msg');
+const slotsEl = $('#slots');
+const paletteEl = $('#palette');
+const pickInfo = $('#pickInfo');
+const evalBtn = $('#btnEval');
+const ideaBar = $('#ideaBar');
+
+/* ================= ÁUDIO ================= */
+let audioCtx = null;
+function audioInit(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function toneAt(freq, dur, type, vol, at){
+  if(!state.soundOn || !audioCtx) return;
+  try{
+    const t0 = Math.max(audioCtx.currentTime, at);
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }catch(e){}
+}
+function tone(freq, dur, type, vol, delay){
+  if(!audioCtx) return;
+  toneAt(freq, dur, type, vol, audioCtx.currentTime + (delay || 0));
+}
+const sfx = {
+  click(){ tone(620, .05, 'square', .02); },
+  add(){ tone(740, .07, 'triangle', .03); tone(988, .08, 'triangle', .025, .06); },
+  remove(){ tone(330, .08, 'sine', .03); },
+  good(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, .18, 'triangle', .05, i * .07)); },
+  mid(){ tone(523.25, .16, 'sine', .05); tone(659.25, .18, 'sine', .04, .12); },
+  bad(){ tone(150, .28, 'sawtooth', .05); tone(110, .32, 'sawtooth', .04, .09); },
+};
+
+/* ================= TRILHA SONORA ================= */
+const MUSIC = { playing:false, timer:null, step:0, next:0 };
+const BPM = 124;
+const STEP = 60 / BPM / 2;
+const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const LEAD = [
+  72, 0, 76, 0, 79, 0, 76, 0, 81, 0, 79, 0, 76, 0, 74, 0,
+  72, 0, 76, 0, 79, 0, 84, 0, 83, 0, 79, 0, 76, 0, 74, 0,
+];
+const BASS = [48, 48, 45, 45, 41, 41, 43, 43];
+function scheduleMusic(){
+  if(!audioCtx) return;
+  if(!state.soundOn || !state.musicOn){ MUSIC.next = audioCtx.currentTime + .1; return; }
+  if(MUSIC.next < audioCtx.currentTime - .5) MUSIC.next = audioCtx.currentTime + .05;
+  while(MUSIC.next < audioCtx.currentTime + .25){
+    const i = MUSIC.step % 32;
+    const at = MUSIC.next;
+    if(LEAD[i]) toneAt(mtof(LEAD[i]), STEP * .85, 'square', .014, at);
+    if(i % 4 === 0) toneAt(mtof(BASS[(i / 4) % 8]), STEP * 3.2, 'triangle', .024, at);
+    if(i % 2 === 1) toneAt(1400, .025, 'square', .005, at);
+    MUSIC.step++;
+    MUSIC.next += STEP;
+  }
+}
+function startMusic(){
+  if(MUSIC.playing || !audioCtx) return;
+  MUSIC.playing = true;
+  MUSIC.step = 0;
+  MUSIC.next = audioCtx.currentTime + .1;
+  MUSIC.timer = setInterval(scheduleMusic, 60);
+  scheduleMusic();
+}
+function stopMusic(){
+  if(MUSIC.timer) clearInterval(MUSIC.timer);
+  MUSIC.timer = null;
+  MUSIC.playing = false;
+}
+
+/* ================= HELPERS ================= */
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function norm(s){
+  return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function svcName(id){ return ING[id] ? ING[id].name : id; }
+function setMsg(html, kind){
+  msgEl.innerHTML = html;
+  msgEl.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+/* ================= DETECÇÃO DE IDEIA ================= */
+function detectProject(texto){
+  const t = norm(texto);
+  let best = null, bestScore = 0;
+  for(const p of PROJECTS){
+    let hits = 0;
+    for(const k of p.kws){ if(t.indexOf(norm(k)) >= 0) hits++; }
+    if(hits > bestScore){ bestScore = hits; best = p; }
+  }
+  return best || GENERIC;
+}
+function randomProject(){ return PROJECTS[Math.floor(Math.random() * PROJECTS.length)]; }
+
+/* ================= FLUXO ================= */
+function startProject(texto){
+  const idea = String(texto || '').trim() || randomProject().ideia;
+  const arch = detectProject(idea);
+  state.started = true;
+  state.archetype = arch;
+  state.idea = idea;
+  state.picks = [null, null, null, null];
+  state.selected = 0;
+  ideaBar.hidden = false;
+  $('#ideaText').textContent = idea;
+  $('#ideaType').textContent = 'Tipo: ' + arch.nome;
+  $('#statTipo').hidden = false;
+  $('#hudTipo').textContent = arch.nome;
+  hideOverlay();
+  renderSlots();
+  renderPalette();
+  setMsg('Sua ideia virou um projeto de <b>' + esc(arch.nome) + '</b>. Escolha um serviço para cada camada.');
+  audioInit();
+  if(state.musicOn) startMusic();
+  sfx.add();
+}
+function layerOf(i){ return LAYERS[state.archetype.layers[i]]; }
+function renderSlots(){
+  slotsEl.innerHTML = state.archetype.layers.map((key, i) => {
+    const L = LAYERS[key];
+    const pick = state.picks[i];
+    const sel = i === state.selected;
+    const cls = 'slot' + (sel ? ' sel' : '') + (pick ? ' filled' : '');
+    const style = pick ? ' style="--c:var(' + CATS[ING[pick].cat].css + ')"' : '';
+    const conteudo = pick
+      ? '<span class="sPick"><span class="ico">' + ING[pick].icon + '</span>' + esc(ING[pick].name) + '</span>'
+      : '<span class="sPick"><span class="mais">+ escolha um serviço</span></span>';
+    return '<button type="button" class="' + cls + '" data-i="' + i + '"' + style + ' aria-pressed="' + sel + '">' +
+      '<span class="num">' + (i + 1) + '</span>' +
+      '<span class="sNome">' + esc(L.nome) + '</span>' +
+      '<span class="sPerg">' + esc(L.pergunta) + '</span>' +
+      conteudo + '</button>';
+  }).join('');
+  slotsEl.querySelectorAll('.slot').forEach(b => b.addEventListener('click', () => {
+    state.selected = Number(b.dataset.i);
+    renderSlots();
+    renderPalette();
+    sfx.click();
+  }));
+  const n = state.picks.filter(Boolean).length;
+  pickInfo.textContent = n + '/4 camadas';
+  evalBtn.disabled = n < 4;
+}
+function renderPalette(){
+  paletteEl.innerHTML = Object.keys(ING).map(id => {
+    const it = ING[id];
+    const usado = state.picks.includes(id);
+    return '<button class="ing" data-id="' + id + '" style="--c:var(' + CATS[it.cat].css + ')" title="' + esc(it.name) + ' · ' + esc(CATS[it.cat].label) + '">' +
+      '<span class="ico">' + it.icon + '</span>' +
+      '<span class="meta"><b>' + esc(it.name) + '</b><small>' + esc(CATS[it.cat].label) + '</small></span>' +
+      (usado ? '<span style="position:absolute;top:3px;right:6px;font-size:10px;color:var(--good)">✓</span>' : '') +
+      '</button>';
+  }).join('');
+  paletteEl.querySelectorAll('.ing').forEach(b => b.addEventListener('click', () => pickService(b.dataset.id)));
+}
+function pickService(id){
+  state.picks[state.selected] = id;
+  const nextEmpty = state.picks.findIndex(p => !p);
+  state.selected = nextEmpty >= 0 ? nextEmpty : state.selected;
+  sfx.add();
+  renderSlots();
+  renderPalette();
+}
+function avaliar(){
+  const rows = state.archetype.layers.map((key, i) => {
+    const L = LAYERS[key];
+    const pick = state.picks[i];
+    return {L, pick, ok: !!pick && L.ok.includes(pick)};
+  });
+  const certos = rows.filter(r => r.ok).length;
+  const pct = certos * 25;
+  if(pct === 100){ sfx.good(); }
+  else if(pct >= 50){ sfx.mid(); }
+  else { sfx.bad(); }
+  const verdict =
+    pct === 100 ? 'Projeto pronto para produção!' :
+    pct === 75 ? 'Boa base, refine uma camada' :
+    pct === 50 ? 'Meia base montada' :
+    pct === 25 ? 'A base precisa de revisão' :
+    'Repense a arquitetura';
+  const dialColor = pct >= 75 ? 'var(--good)' : pct >= 50 ? 'var(--gold)' : 'var(--bad)';
+  const rowsHtml = rows.map(r => {
+    if(r.ok){
+      return '<li class="ok"><span class="sico">✅</span><div><span class="sname">' + esc(r.L.nome) + ': ' + esc(svcName(r.pick)) + '</span>' +
+        '<span class="tag">boa escolha</span><span class="why">' + esc(r.L.why) + '</span></div></li>';
+    }
+    return '<li class="bad"><span class="sico">❌</span><div><span class="sname">' + esc(r.L.nome) + ': ' + esc(svcName(r.pick)) + '</span>' +
+      '<span class="tag">rever</span><span class="why">O ideal aqui é <b>' + esc(svcName(r.L.best)) + '</b>. ' + esc(r.L.why) +
+      ' ' + esc(svcName(r.pick)) + ' serve para ' + esc(ING[r.pick] ? ING[r.pick].role : 'outra coisa') + ', mas não é a melhor peça desta camada.</span></div></li>';
+  }).join('');
+  const stack = state.archetype.layers.map(k => ING[LAYERS[k].best].name).join(' + ');
+  showOverlay(`
+    <div class="resHead">
+      <div class="dial" style="--p:${pct}; --dialc:${dialColor}"><div><b>${pct}%</b><span>acerto</span></div></div>
+      <div>
+        <h2>${esc(verdict)}</h2>
+        <p>${certos} de 4 camadas corretas · ${4 - certos} para revisar. Projeto: <b>${esc(state.archetype.nome)}</b>.</p>
+      </div>
+    </div>
+    <div class="secTitle">Sua ideia</div>
+    <p style="text-align:left;font-size:12.5px;color:#c4d4dd;margin:0 0 4px">“${esc(state.idea)}”</p>
+    <div class="secTitle">Análise das camadas</div>
+    <ul class="fb">${rowsHtml}</ul>
+    <div class="refBox"><b>Stack de referência:</b> ${esc(stack)}</div>
+    <div class="tipBox"><b>💡 Dica de mentor:</b> ${esc(state.archetype.tip)}</div>
+    <button class="btn" id="ovNew">Novo projeto →</button>
+  `);
+  document.getElementById('ovNew').addEventListener('click', showStart);
+}
+
+/* ================= OVERLAYS ================= */
+function showOverlay(html){
+  overlayEl.innerHTML = '<div class="modal">' + html + '</div>';
+  overlayEl.classList.add('open');
+  document.getElementById('app').inert = true;
+  const b = overlayEl.querySelector('.btn');
+  if(b) b.focus();
+}
+function hideOverlay(){
+  overlayEl.classList.remove('open');
+  overlayEl.innerHTML = '';
+  document.getElementById('app').inert = false;
+}
+const RULES = `
+  <ul class="rules">
+    <li>💡 Escreva uma ideia de projeto (ou sorteie uma) e clique em “Montar projeto”.</li>
+    <li>🧱 O jogo identifica o tipo de projeto e propõe <b>4 camadas</b> da base: entrada, processamento, dados e operação.</li>
+    <li>☁️ Selecione uma camada e escolha o serviço AWS na paleta para preenchê-la.</li>
+    <li>📊 No final você recebe a <b>porcentagem de acerto</b>, com a explicação de cada camada e a stack de referência.</li>
+    <li>♿ O painel de acessibilidade ajusta contraste, texto e animações.</li>
+  </ul>`;
+function showStart(){
+  state.started = false;
+  const exemplo = randomProject();
+  showOverlay(`
+    <div class="logoBig">🏗️</div>
+    <h1>Nuvem Builder</h1>
+    <p class="sub">Descreva uma ideia e monte a base do projeto com serviços AWS</p>
+    <div class="ideaForm" style="margin-top:16px">
+      <label for="ideaBox">Sua ideia de projeto</label>
+      <textarea id="ideaBox" placeholder="Ex.: quero um app para conectar clientes e entregadores...">${esc(exemplo.ideia)}</textarea>
+      <div class="chips" id="chips">
+        ${PROJECTS.slice(0, 5).map(p => '<button class="chipBtn" data-idea="' + esc(p.ideia) + '">' + esc(p.nome) + '</button>').join('')}
+      </div>
+    </div>
+    ${RULES}
+    <div class="formRow">
+      <button class="btn ghost" id="ovRandom">🎲 Surpreenda-me</button>
+      <button class="btn" id="ovStart">Montar projeto ▶</button>
+    </div>
+  `);
+  const box = document.getElementById('ideaBox');
+  document.querySelectorAll('#chips .chipBtn').forEach(b => b.addEventListener('click', () => { box.value = b.dataset.idea; box.focus(); sfx.click(); }));
+  document.getElementById('ovRandom').addEventListener('click', () => { box.value = randomProject().ideia; box.focus(); sfx.click(); });
+  document.getElementById('ovStart').addEventListener('click', () => startProject(box.value));
+}
+function showHelp(){
+  showOverlay(`
+    <div class="logoBig">❓</div>
+    <h1>Como jogar</h1>
+    ${RULES}
+    <button class="btn" id="ovClose">Fechar</button>
+  `);
+  document.getElementById('ovClose').addEventListener('click', () => {
+    if(state.started) hideOverlay(); else showStart();
+  });
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try{ Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); }catch(e){}
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  document.querySelectorAll('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try{ localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); }catch(e){}
+}
+function openA11y(){
+  document.getElementById('a11yPanel').classList.add('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'true');
+  document.getElementById('app').inert = true;
+  document.getElementById('a11yClose').focus();
+}
+function closeA11y(){
+  document.getElementById('a11yPanel').classList.remove('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'false');
+  document.getElementById('app').inert = false;
+  document.getElementById('btnA11y').focus();
+}
+function goHub(){
+  if(window.parent && window.parent !== window){
+    try{ window.parent.postMessage({type:'nuvem:hub'}, '*'); return; }catch(e){}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= EVENTOS ================= */
+function bindUI(){
+  $('#btnHub').addEventListener('click', () => { sfx.click(); goHub(); });
+  $('#btnSound').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    $('#btnSound').textContent = state.soundOn ? '🔊' : '🔇';
+    if(state.soundOn){ audioInit(); if(state.musicOn) startMusic(); sfx.click(); }
+    else stopMusic();
+  });
+  $('#btnMusic').addEventListener('click', () => {
+    state.musicOn = !state.musicOn;
+    const b = $('#btnMusic');
+    b.classList.toggle('off', !state.musicOn);
+    b.title = 'Trilha sonora: ' + (state.musicOn ? 'ligada' : 'desligada');
+    if(state.musicOn){ audioInit(); startMusic(); } else stopMusic();
+  });
+  $('#btnHelp').addEventListener('click', showHelp);
+  $('#btnA11y').addEventListener('click', openA11y);
+  $('#a11yClose').addEventListener('click', closeA11y);
+  document.querySelectorAll('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+  document.getElementById('a11yPanel').addEventListener('keydown', e => { if(e.key === 'Escape') closeA11y(); });
+  $('#btnChangeIdea').addEventListener('click', showStart);
+  $('#btnClear').addEventListener('click', () => {
+    if(!state.started) return;
+    state.picks = [null, null, null, null];
+    state.selected = 0;
+    renderSlots();
+    renderPalette();
+    sfx.remove();
+  });
+  evalBtn.addEventListener('click', avaliar);
+  overlayEl.addEventListener('keydown', e => {
+    if(e.key !== 'Tab') return;
+    const f = overlayEl.querySelectorAll('button, [href], input, textarea, [tabindex]:not([tabindex="-1"])');
+    if(!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  });
+}
+
+/* ================= INIT ================= */
+function init(){
+  bindUI();
+  applyA11y();
+  showStart();
+}
+init();
+
+})();
+</script>
+</body>
+</html>

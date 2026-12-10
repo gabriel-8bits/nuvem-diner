@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Chef · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --aws:#ff9900;
+    --bg0:#061018; --bg1:#0b1a24;
+    --panel:#0f202b; --panel2:#152c3a;
+    --line:#24404f;
+    --ink:#eaf4f8; --muted:#8fa8b8;
+    --cream:#fff6e6;
+    --good:#35d07f; --bad:#ff5d73; --gold:#ffd166;
+    --compute:#ff9900; --storage:#8bc34a; --database:#4aa8ff; --network:#a78bfa;
+    --security:#ff6b81; --management:#7dd3fc; --integration:#f472b6;
+  }
+  html,body{height:100%}
+  body{
+    margin:0; min-height:100vh; overflow:hidden; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 20% -10%, rgba(255,153,0,.10), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(53,208,127,.10), transparent 60%),
+      linear-gradient(180deg,var(--bg1),var(--bg0));
+  }
+  #app{
+    height:100vh; max-width:1440px; margin:0 auto; padding:10px 16px 12px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  /* ---------- topbar ---------- */
+  .topbar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:44px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.3px; white-space:nowrap}
+  .brand small{
+    font-size:10px; font-weight:800; letter-spacing:.14em; color:#1b1200;
+    background:var(--aws); border-radius:99px; padding:3px 8px; margin-left:6px; vertical-align:2px;
+  }
+  .stats{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .stat{
+    display:flex; align-items:center; gap:6px; font-size:14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:99px; padding:4px 12px;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat b{color:var(--gold); font-size:15px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer;
+    display:grid; place-items:center; transition:.15s;
+  }
+  .iconbtn:hover{border-color:var(--aws); transform:translateY(-1px)}
+  .iconbtn.off{opacity:.4}
+  /* ---------- pedido ---------- */
+  .order{
+    display:flex; align-items:center; gap:14px; padding:12px 16px; min-height:98px;
+    background:linear-gradient(180deg,#fff8ec,#ffefd4); color:#1d2433;
+    border-radius:16px; box-shadow:0 10px 24px rgba(0,0,0,.35); border:3px solid transparent;
+  }
+  .order .avatar{font-size:40px; line-height:1; flex:none}
+  .order .txt{flex:1; min-width:0}
+  .order .lbl{
+    display:flex; align-items:center; gap:8px; font-size:10.5px; font-weight:900;
+    letter-spacing:.14em; text-transform:uppercase; color:#8a6a2f;
+  }
+  .order .ia{
+    background:#6b3a00; color:#ffd166; letter-spacing:.06em; border-radius:99px;
+    padding:1px 7px; font-size:9.5px;
+  }
+  .order p{margin:4px 0 2px; font-size:15px; font-weight:700; line-height:1.35}
+  .order .who{font-size:11.5px; font-weight:700; color:#6d5a36}
+  .speak{
+    flex:none; width:38px; height:38px; border-radius:50%; border:1px solid #d8c39a;
+    background:#fff; cursor:pointer; font-size:17px; transition:.15s;
+  }
+  .speak:hover{transform:scale(1.07); border-color:var(--aws)}
+  .hintline{
+    margin-top:5px; font-size:12px; font-weight:700; line-height:1.3; color:#7a4d00;
+    background:#fff3cd; border:1px dashed #d9a400; border-radius:8px; padding:5px 8px;
+  }
+  /* ---------- receita ---------- */
+  .recipe{display:flex; gap:10px; align-items:stretch}
+  .slots{display:flex; gap:8px; flex:1; min-width:0}
+  .slot{
+    flex:1; min-width:0; min-height:62px; border:2px dashed var(--line); border-radius:12px;
+    display:flex; align-items:center; justify-content:center; gap:7px; padding:6px 9px;
+    color:var(--muted); font-size:12px; font-family:inherit; background:rgba(255,255,255,.02); cursor:default;
+  }
+  .slot .num{font-size:10px; opacity:.7}
+  .slot.filled{
+    border-style:solid; border-color:var(--c,var(--aws)); background:var(--panel2);
+    color:var(--ink); cursor:pointer; font-weight:800; font-size:13px;
+  }
+  .slot.filled .ico{font-size:20px}
+  .slot.filled .rm{margin-left:auto; color:var(--muted); font-size:14px}
+  .slot.filled:hover .rm{color:var(--bad)}
+  .btn{
+    background:linear-gradient(180deg,#ffb347,#ff9900); color:#1b1200; border:0; border-radius:12px;
+    padding:12px 24px; font-weight:900; font-size:15px; cursor:pointer; font-family:inherit;
+    box-shadow:0 5px 0 #b36b00; transition:.1s; white-space:nowrap;
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 3px 0 #b36b00}
+  .btn:disabled{opacity:.4; cursor:not-allowed; box-shadow:0 5px 0 #6b4a1a; transform:none}
+  .btn.ghost{
+    background:rgba(255,209,102,.1); color:var(--gold);
+    border:1px solid rgba(255,209,102,.5); box-shadow:none;
+  }
+  .btn.ghost:hover{background:rgba(255,209,102,.18)}
+  .btn.ghost:disabled{opacity:.45; box-shadow:none}
+  .btn:focus-visible{outline:3px solid #fff; outline-offset:3px}
+  /* ---------- despensa ---------- */
+  .pantry{flex:none}
+  .phead{display:flex; align-items:center; gap:12px; margin-bottom:6px}
+  .phead h2{margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800}
+  .phead .count{margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .cards{display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+  .ing{
+    position:relative; display:flex; align-items:center; gap:8px; min-height:56px; min-width:0;
+    padding:7px 10px 7px 8px; border-radius:12px; border:1px solid var(--line);
+    border-top:3px solid var(--c); cursor:pointer; text-align:left; color:var(--ink);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    font-family:inherit; transition:.15s;
+  }
+  .ing:hover{transform:translateY(-2px); border-color:var(--c); box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .ing .ico{font-size:21px; line-height:1; flex:none}
+  .ing .meta{display:flex; flex-direction:column; min-width:0}
+  .ing .meta b{font-size:12.5px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ing .meta small{font-size:9.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ing.on{border-color:var(--good); box-shadow:0 0 0 2px rgba(53,208,127,.35) inset}
+  .ing.on::after{
+    content:'✓'; position:absolute; top:3px; right:6px; font-size:11px; font-weight:900;
+    color:#061018; background:var(--good); border-radius:50%; width:15px; height:15px;
+    display:grid; place-items:center;
+  }
+  .ing.off{opacity:.38; cursor:not-allowed; transform:none}
+  /* ---------- overlay / resultado ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    padding:18px; background:rgba(3,8,14,.8); backdrop-filter:blur(4px);
+  }
+  .overlay.open{display:flex}
+  .modal{
+    width:100%; max-width:860px; max-height:92vh; overflow:auto; text-align:center;
+    background:linear-gradient(180deg,#132733,#0c1a24); border:1px solid var(--line);
+    border-radius:20px; padding:24px 28px; box-shadow:0 30px 80px rgba(0,0,0,.6);
+    animation:modalIn .25s ease;
+  }
+  @keyframes modalIn{from{opacity:0; transform:translateY(12px) scale(.98)} to{opacity:1; transform:none}}
+  .modal h1{margin:6px 0 4px; font-size:28px; letter-spacing:.2px}
+  .modal .sub{margin:0; color:var(--muted); font-size:14px}
+  .logoBig{font-size:44px; line-height:1}
+  .rules{
+    text-align:left; margin:14px auto 16px; max-width:560px; padding:0; list-style:none;
+    display:flex; flex-direction:column; gap:8px; font-size:14px; color:#c9dbe4; line-height:1.35;
+  }
+  .sense{color:var(--muted); font-size:12.5px; margin:12px 0 16px}
+  /* resultado */
+  .resHead{display:flex; align-items:center; gap:20px; text-align:left; margin:6px 0 14px}
+  .dial{
+    --p:0; --dialc:var(--good);
+    width:118px; height:118px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:conic-gradient(var(--dialc) calc(var(--p) * 1%), rgba(255,255,255,.08) 0);
+  }
+  .dial>div{
+    width:92px; height:92px; border-radius:50%; background:#0d1c26; display:grid;
+    place-items:center; align-content:center; line-height:1;
+  }
+  .dial b{font-size:27px; color:var(--dialc); font-variant-numeric:tabular-nums}
+  .dial span{font-size:8.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:4px}
+  .resHead h2{margin:0 0 4px; font-size:24px}
+  .resHead p{margin:0; color:var(--muted); font-size:13px; line-height:1.4}
+  .secTitle{
+    margin:16px 0 8px; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--muted); font-weight:800; text-align:left;
+  }
+  .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .chip{
+    display:flex; align-items:center; gap:6px; font-size:12px; font-weight:800;
+    background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:4px 10px;
+  }
+  .fb{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; text-align:left}
+  .fb li{
+    display:flex; gap:9px; align-items:flex-start; padding:8px 11px; border-radius:10px;
+    background:rgba(255,255,255,.03); border-left:4px solid var(--line); font-size:12.5px; line-height:1.35;
+  }
+  .fb li .sico{font-size:15px; flex:none; line-height:1.2}
+  .fb li .sname{font-weight:900; white-space:nowrap}
+  .fb li .tag{
+    font-size:9px; text-transform:uppercase; letter-spacing:.08em; border-radius:99px;
+    padding:1px 6px; background:rgba(255,255,255,.08); color:var(--muted); white-space:nowrap;
+  }
+  .fb li .why{color:#c4d4dd; display:block; margin-top:2px}
+  .fb li.ok{border-left-color:var(--good)}
+  .fb li.ok .sico{color:var(--good)}
+  .fb li.miss{border-left-color:var(--gold)}
+  .fb li.miss .sico{color:var(--gold)}
+  .fb li.bad{border-left-color:var(--bad)}
+  .fb li.bad .sico{color:var(--bad)}
+  .fb li.neutral{border-left-color:var(--muted)}
+  .fb li.bonus{border-left-color:var(--database)}
+  .fb li.bonus .sico{color:var(--database)}
+  .fb li.tip{border-left-color:var(--network)}
+  .fb li.tip .sico{color:var(--network)}
+  .refBox{
+    margin:14px 0 4px; padding:10px 12px; border-radius:10px; text-align:left;
+    background:rgba(255,153,0,.08); border:1px solid rgba(255,153,0,.3); font-size:12.5px;
+  }
+  .refBox b{color:var(--gold)}
+  .tipBox{
+    margin:10px 0 16px; padding:10px 12px; border-radius:10px; text-align:left;
+    background:rgba(167,139,250,.08); border:1px solid rgba(167,139,250,.3); font-size:12.5px;
+  }
+  .tipBox b{color:var(--network)}
+  /* ---------- acessibilidade ---------- */
+  .skip{position:fixed; left:12px; top:-64px; z-index:300; background:var(--gold); color:#1b1200; padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+  :focus-visible{outline:3px solid #fff; outline-offset:2px}
+  #app:focus{outline:none}
+  .a11y-contrast{--muted:#e8f1f6; --line:#7d9caf; --panel:#000; --panel2:#0b161d; background:#000}
+  .a11y-big .bubble,.a11y-big .feedback,.a11y-big .svc .meta b,.a11y-big .order p,.a11y-big .rules,.a11y-big .fb li,.a11y-big .resHead p{font-size:1.2em !important}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+  @media (prefers-contrast: more){:root{--muted:#e8f1f6; --line:#7d9caf}}
+  @media (forced-colors: active){.btn,.iconbtn,.svc,.slot,.hintbtn{border:1px solid ButtonText}}
+  .a11yPanel{position:fixed; inset:0; z-index:250; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.72)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:400px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.6); text-align:left}
+  .a11yBox h2{margin:0 0 12px; font-size:19px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--aws); flex:none}
+  .a11yNote{font-size:11.5px; color:var(--muted); margin:8px 0 0}
+  .a11yBox .btn{width:100%; margin-top:14px}
+  @media (max-width:520px){
+    .a11yBox{padding:16px}
+    .a11yBox label{font-size:13px}
+  }
+  /* ---------- responsive ---------- */
+  @media (max-width:1100px){ .cards{grid-template-columns:repeat(4,1fr)} }
+  @media (max-width:760px){
+    body{overflow:auto}
+    #app{height:auto; min-height:100vh}
+    .cards{grid-template-columns:repeat(3,1fr)}
+    .recipe{flex-direction:column}
+    .slots{min-height:56px}
+    .order{flex-wrap:wrap}
+    .order .txt{flex-basis:calc(100% - 100px)}
+    .resHead{flex-direction:column; text-align:center; align-items:center}
+    .modal{padding:18px 16px}
+    .fb li{flex-wrap:wrap}
+  }
+  @media (max-width:520px){
+    #app{padding:8px 8px 10px; gap:8px}
+    .brand{font-size:15px}
+    .brand small{display:none}
+    .stat{padding:3px 8px; font-size:12px; gap:4px}
+    .stat b{font-size:12px}
+    .iconbtn{width:28px; height:28px; border-radius:8px; font-size:14px}
+    .order{padding:9px 11px; min-height:86px; gap:9px}
+    .order .avatar{font-size:30px}
+    .order p{font-size:12.5px}
+    .order .who{font-size:10px}
+    .speak{width:32px; height:32px; font-size:14px}
+    .slot{min-height:50px; font-size:11px}
+    .slot.filled{font-size:11.5px}
+    .slot.filled .ico{font-size:16px}
+    .btn{padding:10px 16px; font-size:13px}
+    .cards{gap:6px}
+    .ing{min-height:50px; padding:5px 6px; gap:5px}
+    .ing .ico{font-size:16px}
+    .ing .meta b{font-size:10.5px}
+    .ing .meta small{font-size:8.5px}
+    .phead h2{font-size:10px}
+    .phead .count{font-size:10px}
+    .modal h1{font-size:22px}
+    .rules{font-size:12.5px; gap:6px}
+    .logoBig{font-size:34px}
+    .dial{width:100px; height:100px}
+    .dial>div{width:78px; height:78px}
+    .dial b{font-size:23px}
+    .resHead h2{font-size:20px}
+    .fb li{font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Pular para o jogo</a>
+<div id="app" tabindex="-1">
+  <header class="topbar">
+    <div class="brand">☁️ Nuvem Chef <small>CLF-C02</small></div>
+    <div class="stats">
+      <div class="stat" title="Rodada">🍳 <b id="hudRound">0</b></div>
+      <div class="stat" title="Média de satisfação">📊 <b id="hudAvg">0%</b></div>
+      <div class="stat" title="Sequência de receitas boas">🔥 <b id="hudStreak">0</b></div>
+      <button class="iconbtn" id="btnHub" title="Voltar ao hub de jogos">🏠</button>
+      <button class="iconbtn" id="btnSound" title="Liga/desliga o som">🔊</button>
+      <button class="iconbtn" id="btnMusic" title="Trilha sonora: ligada">🎵</button>
+      <button class="iconbtn" id="btnHelp" title="Como jogar">❓</button>
+      <button class="iconbtn" id="btnA11y" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+    </div>
+  </header>
+
+  <main class="order" id="orderCard">
+    <div class="avatar" id="orderAvatar">🧑‍🍳</div>
+    <div class="txt">
+      <div class="lbl">Pedido do cliente <span class="ia" id="orderIA" style="display:none">✨ IA</span></div>
+      <p id="orderText" aria-live="polite">Clique em “Começar” para receber o primeiro pedido.</p>
+      <div class="who" id="orderWho">Nuvem Chef</div>
+      <div class="hintline" id="hintLine" style="display:none" role="status" aria-live="polite"></div>
+    </div>
+    <button class="speak" id="btnSpeak" title="Ler o pedido em voz alta">🔊</button>
+  </main>
+
+  <section class="recipe">
+    <div class="slots" id="slots"></div>
+    <button class="btn ghost" id="btnHint">💡 Dica</button>
+    <button class="btn" id="btnCook" disabled>Preparar receita 🍳</button>
+  </section>
+
+  <section class="pantry">
+    <div class="phead">
+      <h2>Despensa de serviços</h2>
+      <span class="count" id="pickInfo">0/3 ingredientes</span>
+    </div>
+    <div class="cards" id="pantry"></div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Janela do jogo"></div>
+
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btn" id="a11yClose">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= DADOS ================= */
+const CATS = {
+  compute:{label:'Computação', css:'--compute'},
+  storage:{label:'Armazenamento', css:'--storage'},
+  database:{label:'Banco de dados', css:'--database'},
+  network:{label:'Rede', css:'--network'},
+  security:{label:'Segurança', css:'--security'},
+  management:{label:'Gerenciamento', css:'--management'},
+  integration:{label:'Integração', css:'--integration'},
+};
+
+const ING = {
+  ec2:{name:'EC2', icon:'🖥️', cat:'compute', role:'servidor virtual com controle total do sistema operacional'},
+  lambda:{name:'Lambda', icon:'⚡', cat:'compute', role:'executa código por evento sem servidor para administrar'},
+  s3:{name:'S3', icon:'📦', cat:'storage', role:'armazenamento de objetos durável e escalável'},
+  ebs:{name:'EBS', icon:'💾', cat:'storage', role:'disco em bloco ligado a uma instância EC2'},
+  efs:{name:'EFS', icon:'🗂️', cat:'storage', role:'sistema de arquivos compartilhado entre instâncias Linux'},
+  rds:{name:'RDS', icon:'🗄️', cat:'database', role:'banco relacional gerenciado (MySQL, PostgreSQL...)'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', cat:'database', role:'banco NoSQL chave-valor de baixa latência'},
+  cloudfront:{name:'CloudFront', icon:'🌐', cat:'network', role:'CDN com cache na borda, perto do usuário'},
+  route53:{name:'Route 53', icon:'🧭', cat:'network', role:'DNS gerenciado e registro de domínios'},
+  vpc:{name:'VPC', icon:'🕸️', cat:'network', role:'rede virtual isolada com sub-redes'},
+  elb:{name:'ELB', icon:'⚖️', cat:'network', role:'distribui tráfego entre vários alvos'},
+  apigw:{name:'API Gateway', icon:'🚪', cat:'network', role:'porta de entrada gerenciada para APIs HTTP'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', cat:'management', role:'ajusta a capacidade conforme a demanda'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', cat:'management', role:'métricas, logs e alarmes'},
+  sqs:{name:'SQS', icon:'📬', cat:'integration', role:'fila de mensagens para desacoplar'},
+  sns:{name:'SNS', icon:'📣', cat:'integration', role:'notificações pub/sub para vários assinantes'},
+  iam:{name:'IAM', icon:'🔐', cat:'security', role:'usuários, papéis e permissões'},
+  kms:{name:'KMS', icon:'🔑', cat:'security', role:'gerencia chaves de criptografia'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', cat:'management', role:'registra chamadas de API e ações de usuários'},
+  waf:{name:'WAF', icon:'🛡️', cat:'security', role:'filtra requisições HTTP maliciosas'},
+  shield:{name:'Shield', icon:'🚧', cat:'security', role:'proteção gerenciada contra ataques DDoS'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', cat:'security', role:'guarda e rotaciona senhas e chaves'},
+  athena:{name:'Athena', icon:'🔎', cat:'database', role:'consulta dados no S3 com SQL, sem servidor'},
+  kinesis:{name:'Kinesis', icon:'🌊', cat:'integration', role:'processa fluxos de dados em tempo real'},
+};
+
+const CLIENTES = [
+  {emoji:'🐧', nome:'Pinguim Dev'}, {emoji:'🦊', nome:'Raposa SRE'},
+  {emoji:'🐼', nome:'Panda Dados'}, {emoji:'🐸', nome:'Sapo DevOps'},
+  {emoji:'🦉', nome:'Coruja Arquiteta'}, {emoji:'🐙', nome:'Polvo Segurança'},
+  {emoji:'🦄', nome:'Unicórnio Startup'}, {emoji:'🐝', nome:'Abelha FinOps'},
+  {emoji:'🦖', nome:'Dino Legado'}, {emoji:'🐨', nome:'Coala Suporte'},
+];
+
+const ARCHETYPES = [
+  {
+    id:'site-estatico', nome:'Site estático', resumo:'publicar um site estático com baixo custo',
+    goals:['Preciso publicar meu portfólio online','Quero colocar uma landing page no ar','Tenho um site só com HTML, CSS e imagens'],
+    constraints:['com o menor custo possível','sem administrar servidor','e ele precisa abrir rápido no mundo todo'],
+    must:[
+      {svc:'s3', why:'guarda os arquivos do site como objetos e serve conteúdo estático com alta durabilidade.'},
+      {svc:'cloudfront', why:'cacheia o site nas bordas e entrega rápido em qualquer região, com HTTPS.'},
+    ],
+    nice:[
+      {svc:'route53', why:'permite usar um domínio próprio, tipo meusite.com, apontando para a distribuição.'},
+      {svc:'iam', why:'controla quem pode alterar os arquivos e as configurações do site.'},
+    ],
+    avoid:[
+      {svc:'ec2', why:'para site estático você não precisa de servidor nem de administrar sistema operacional.'},
+      {svc:'rds', why:'site estático não tem banco de dados; seria custo e complexidade sem uso.'},
+    ],
+    tip:'Na prova: site estático + baixo custo = S3; acelerar no mundo todo = CloudFront.',
+  },
+  {
+    id:'api-serverless', nome:'API serverless', resumo:'expor uma API HTTP que escala sozinha',
+    goals:['Quero uma API para o app do meu restaurante','Preciso receber pedidos por HTTP','Quero expor um endpoint para integração'],
+    constraints:['que escale sozinha nos picos','sem gerenciar servidores','com custo por uso'],
+    must:[
+      {svc:'apigw', why:'é a porta de entrada HTTP gerenciada da API, com rotas, autenticação e limites.'},
+      {svc:'lambda', why:'processa cada requisição sem servidor para administrar e escala automaticamente.'},
+    ],
+    nice:[
+      {svc:'dynamodb', why:'guarda os pedidos com baixa latência e escala sem administração.'},
+      {svc:'cloudwatch', why:'mostra logs e erros de cada chamada da API.'},
+    ],
+    avoid:[
+      {svc:'ec2', why:'você voltaria a administrar servidor, perdendo o benefício serverless.'},
+      {svc:'ebs', why:'disco de instância não faz sentido numa API serverless baseada em funções.'},
+    ],
+    tip:'Na prova: “sem servidor” + “pague por uso” = Lambda; “endpoint HTTP” = API Gateway.',
+  },
+  {
+    id:'ecommerce-relacional', nome:'Loja virtual relacional', resumo:'banco gerenciado para uma loja com consultas SQL',
+    goals:['Minha loja virtual precisa guardar clientes e pedidos','Quero um banco para o sistema de estoque','Preciso consultar dados com SQL'],
+    constraints:['com backup automático','sem administrar o banco','e que aguente crescimento'],
+    must:[
+      {svc:'rds', why:'banco relacional gerenciado, com backup, réplica e patches automáticos.'},
+    ],
+    nice:[
+      {svc:'cloudwatch', why:'permite alarmes de CPU e conexões do banco antes de virar incidente.'},
+      {svc:'elb', why:'distribui o tráfego da loja entre as instâncias da aplicação.'},
+    ],
+    avoid:[
+      {svc:'dynamodb', why:'é NoSQL: não substitui consultas relacionais e transações SQL complexas.'},
+      {svc:'s3', why:'guarda objetos; não substitui um banco transacional de clientes e pedidos.'},
+    ],
+    tip:'Na prova: “SQL”, “transações”, “backup automático” = RDS. NoSQL = DynamoDB.',
+  },
+  {
+    id:'fila-pedidos', nome:'Fila de pedidos', resumo:'desacoplar o processamento de pedidos com uma fila',
+    goals:['Não quero perder pedidos quando o consumidor estiver lento','Quero desacoplar quem gera e quem processa os pedidos','Meu checkout trava nos picos'],
+    constraints:['sem perder mensagens','com processamento assíncrono','sem manter um servidor só para a fila'],
+    must:[
+      {svc:'sqs', why:'fila gerenciada que segura as mensagens até o consumidor processar, com retry e DLQ.'},
+    ],
+    nice:[
+      {svc:'lambda', why:'consome a fila e processa cada mensagem sem servidor.'},
+      {svc:'cloudwatch', why:'acompanha o tamanho da fila e os erros de processamento.'},
+    ],
+    avoid:[
+      {svc:'elb', why:'balanceador distribui requisições; não é uma fila durável com retenção.'},
+      {svc:'sns', why:'é pub/sub de notificação; não retém a mensagem para retrabalho como uma fila.'},
+    ],
+    tip:'Na prova: “desacoplar”, “fila”, “não perder mensagens” = SQS. Pub/sub = SNS.',
+  },
+  {
+    id:'rede-privada', nome:'Rede privada', resumo:'isolar banco e aplicação numa rede privada',
+    goals:['Quero isolar o banco numa rede privada','Preciso montar sub-redes pública e privada','Quero controlar o tráfego de entrada e saída'],
+    constraints:['com NAT para sair à internet','sem expor o banco diretamente','de forma organizada'],
+    must:[
+      {svc:'vpc', why:'é a rede virtual isolada onde ficam sub-redes, NAT, rotas e grupos de segurança.'},
+    ],
+    nice:[
+      {svc:'rds', why:'o banco roda dentro da sub-rede privada, sem IP público.'},
+      {svc:'iam', why:'define quem pode alterar regras de rede e grupos de segurança.'},
+      {svc:'cloudwatch', why:'registra logs e métricas do tráfego da rede.'},
+    ],
+    avoid:[
+      {svc:'route53', why:'DNS resolve nomes; não isola rede nem controla tráfego.'},
+      {svc:'cloudfront', why:'CDN é para conteúdo HTTP, não para isolamento de rede.'},
+    ],
+    tip:'Na prova: “isolar rede”, “sub-redes”, “NAT” = VPC. Security Group (stateful) x NACL (stateless) vem junto.',
+  },
+  {
+    id:'escala-web', nome:'App web com picos', resumo:'aguentar picos de acesso num app web',
+    goals:['Meu app web cai quando o tráfego sobe','Quero aguentar picos de acesso','Quero alta disponibilidade na web'],
+    constraints:['adicionando e removendo servidores sozinho','distribuindo o tráfego','sem intervenção manual'],
+    must:[
+      {svc:'autoscaling', why:'ajusta a quantidade de instâncias conforme a demanda sobe e desce.'},
+      {svc:'elb', why:'distribui as requisições entre as instâncias e remove as que falham no health check.'},
+    ],
+    nice:[
+      {svc:'cloudwatch', why:'fornece as métricas que disparam o scaling e os alarmes.'},
+      {svc:'ec2', why:'são as instâncias que entram e saem durante o pico.'},
+    ],
+    avoid:[
+      {svc:'s3', why:'não escala servidores de aplicação; é armazenamento de objetos.'},
+      {svc:'sqs', why:'fila desacopla processamento; não resolve picos de acesso HTTP sozinha.'},
+    ],
+    tip:'Na prova: “picos de acesso” = Auto Scaling + ELB; métricas e alarmes = CloudWatch.',
+  },
+  {
+    id:'cdn-videos', nome:'CDN de vídeos', resumo:'distribuir vídeos e imagens com baixa latência',
+    goals:['Distribuo vídeos da mentoria e reclamam da demora','Meu conteúdo pesado está lento fora do Brasil','Quero cache global para imagens e vídeos'],
+    constraints:['com baixa latência em qualquer lugar','sem perder o original','com custo controlado'],
+    must:[
+      {svc:'cloudfront', why:'CDN que cacheia o conteúdo nas bordas, perto do usuário, reduzindo a latência.'},
+      {svc:'s3', why:'guarda o conteúdo original com durabilidade e serve de origem para a CDN.'},
+    ],
+    nice:[
+      {svc:'route53', why:'aponta seu domínio próprio para a distribuição CloudFront.'},
+    ],
+    avoid:[
+      {svc:'ebs', why:'disco de instância não distribui conteúdo para usuários no mundo todo.'},
+      {svc:'rds', why:'banco relacional não é feito para servir mídia e vídeos.'},
+    ],
+    tip:'Na prova: “baixa latência global” + “cache” = CloudFront; origem dos arquivos = S3.',
+  },
+  {
+    id:'notificacoes', nome:'Notificações', resumo:'notificar clientes e equipes por e-mail e SMS',
+    goals:['Quero avisar os clientes por e-mail e SMS','Preciso mandar alertas para a equipe','Quero notificar vários sistemas de uma vez'],
+    constraints:['para muitos assinantes','de forma gerenciada','com entrega por vários canais'],
+    must:[
+      {svc:'sns', why:'tópico pub/sub que entrega a mensagem para todos os assinantes de uma vez.'},
+    ],
+    nice:[
+      {svc:'cloudwatch', why:'um alarme pode publicar no tópico quando algo passa do limite.'},
+      {svc:'lambda', why:'processa ou formata a mensagem antes de enviar para cada canal.'},
+    ],
+    avoid:[
+      {svc:'sqs', why:'fila é para processamento assíncrono, não para notificar vários assinantes.'},
+    ],
+    tip:'Na prova: “notificar vários assinantes” = SNS; “fila de trabalho” = SQS.',
+  },
+  {
+    id:'seguranca-acesso', nome:'Permissões e acessos', resumo:'controlar permissões de equipe e aplicações',
+    goals:['Quero controlar quem acessa cada recurso','Preciso dar permissões mínimas para a equipe','Quero que uma EC2 acesse o S3 sem chave fixa'],
+    constraints:['com o mínimo de privilégio','sem senha embutida no código','com auditoria'],
+    must:[
+      {svc:'iam', why:'usuários, papéis e políticas definem quem pode fazer o quê em cada recurso.'},
+    ],
+    nice:[
+      {svc:'kms', why:'protege os dados sensíveis que esses papéis acessam.'},
+      {svc:'cloudwatch', why:'registra e alerta sobre ações e acessos suspeitos.'},
+    ],
+    avoid:[
+      {svc:'vpc', why:'rede não controla permissões de conta; um recurso privado ainda precisa de IAM.'},
+      {svc:'cloudfront', why:'CDN não autentica usuários nem define permissões.'},
+    ],
+    tip:'Na prova: “permissões”, “mínimo privilégio”, “sem chave no código” = IAM (roles + policies).',
+  },
+  {
+    id:'criptografia', nome:'Criptografia de dados', resumo:'criptografar dados sensíveis e gerenciar chaves',
+    goals:['Preciso criptografar dados de clientes','Quero proteger segredos e chaves','Tenho dados sensíveis no S3'],
+    constraints:['sem gerenciar chaves manualmente','com rotação','e controle de acesso'],
+    must:[
+      {svc:'kms', why:'gerencia as chaves de criptografia com rotação e auditoria de uso.'},
+    ],
+    nice:[
+      {svc:'s3', why:'guarda os dados com criptografia habilitada usando as chaves do KMS.'},
+      {svc:'iam', why:'limita quem pode usar cada chave e cada dado.'},
+    ],
+    avoid:[
+      {svc:'cloudfront', why:'não gerencia chaves nem criptografa dados armazenados.'},
+      {svc:'elb', why:'não é camada de criptografia de dados em repouso.'},
+    ],
+    tip:'Na prova: “criptografia”, “chaves”, “rotação” = KMS.',
+  },
+  {
+    id:'observabilidade', nome:'Observabilidade', resumo:'monitorar aplicação com métricas, logs e alarmes',
+    goals:['Não sei por que minha aplicação está lenta','Quero alarmes antes do cliente reclamar','Preciso acompanhar métricas e logs'],
+    constraints:['em tempo real','com dashboards','e alerta para a equipe'],
+    must:[
+      {svc:'cloudwatch', why:'centraliza métricas, logs e alarmes dos recursos em um só lugar.'},
+    ],
+    nice:[
+      {svc:'sns', why:'dispara e-mail ou SMS para a equipe quando um alarme toca.'},
+      {svc:'autoscaling', why:'pode reagir ao alarme escalando ou reduzindo a capacidade.'},
+    ],
+    avoid:[
+      {svc:'elb', why:'balanceia tráfego; não é a ferramenta de monitoramento da aplicação.'},
+    ],
+    tip:'Na prova: “métricas”, “logs”, “alarmes” = CloudWatch.',
+  },
+  {
+    id:'disco-instancia', nome:'Disco da instância', resumo:'disco persistente para uma instância EC2',
+    goals:['Meu banco na EC2 perde dados quando reinicia','Preciso de um disco persistente para a instância','Quero mais espaço de bloco no servidor'],
+    constraints:['persistente após o reboot','com snapshot de backup','ligado a uma instância'],
+    must:[
+      {svc:'ebs', why:'volume em bloco persistente da instância, com snapshots e retenção após reboot.'},
+    ],
+    nice:[
+      {svc:'cloudwatch', why:'acompanha o uso do disco e evita encher sem aviso.'},
+    ],
+    avoid:[
+      {svc:'s3', why:'é armazenamento de objetos, não disco de bloco montado na instância.'},
+      {svc:'cloudfront', why:'CDN não é disco nem armazenamento persistente da instância.'},
+    ],
+    tip:'Na prova: “disco em bloco da EC2” = EBS; “arquivos compartilhados” = EFS; “objetos” = S3.',
+  },
+  {
+    id:'arquivos-compartilhados', nome:'Arquivos compartilhados', resumo:'arquivos compartilhados entre várias instâncias Linux',
+    goals:['Várias instâncias Linux precisam ler os mesmos arquivos','Quero um diretório compartilhado entre servidores','Preciso de armazenamento de arquivos que escale'],
+    constraints:['montado em várias instâncias','sem copiar arquivo entre máquinas','com alta disponibilidade'],
+    must:[
+      {svc:'efs', why:'sistema de arquivos compartilhado entre várias instâncias Linux, com escala automática.'},
+    ],
+    nice:[
+      {svc:'vpc', why:'as instâncias e o EFS vivem na mesma rede, com mount targets nas sub-redes.'},
+    ],
+    avoid:[
+      {svc:'ebs', why:'o volume EBS fica preso a uma instância e a uma zona de disponibilidade.'},
+      {svc:'s3', why:'não é um sistema de arquivos POSIX que se monta nas instâncias.'},
+    ],
+    tip:'Na prova: “várias instâncias Linux” + “mesmo arquivo” = EFS.',
+  },
+  {
+    id:'auditoria', nome:'Auditoria de ações', resumo:'auditar quem fez o quê na conta',
+    goals:['Quero saber quem apagou meu bucket','Preciso auditar chamadas de API','Quero rastrear ações de usuários'],
+    constraints:['com histórico confiável','sem instalar agente','para investigar incidentes'],
+    must:[
+      {svc:'cloudtrail', why:'registra quem chamou qual API, quando e de onde, com histórico de eventos.'},
+    ],
+    nice:[
+      {svc:'cloudwatch', why:'pode alarmar sobre eventos específicos, como exclusão de buckets.'},
+      {svc:'s3', why:'é destino comum para guardar os logs de auditoria a longo prazo.'},
+    ],
+    avoid:[
+      {svc:'waf', why:'protege a aplicação web; não registra o histórico de ações dos usuários.'},
+      {svc:'iam', why:'define permissões, mas não é o serviço que audita o que foi feito.'},
+    ],
+    tip:'Na prova: “quem apagou?”, “histórico de chamadas de API” = CloudTrail. Métricas e alarmes = CloudWatch.',
+  },
+  {
+    id:'protecao-web', nome:'Proteção web', resumo:'proteger a aplicação contra ataques',
+    goals:['Meu site sofre ataques','Quero bloquear SQL injection e XSS','Preciso me proteger de DDoS'],
+    constraints:['sem mexer no código da aplicação','com regras gerenciadas','na borda, antes do servidor'],
+    must:[
+      {svc:'waf', why:'filtra requisições HTTP maliciosas, como SQL injection e XSS.'},
+      {svc:'shield', why:'protege contra ataques DDoS volumétricos na borda.'},
+    ],
+    nice:[
+      {svc:'cloudfront', why:'é a borda onde as regras de WAF costumam ser aplicadas.'},
+      {svc:'cloudwatch', why:'mostra requisições bloqueadas e picos de ataque.'},
+    ],
+    avoid:[
+      {svc:'iam', why:'não filtra tráfego; cuida de identidades e permissões.'},
+      {svc:'kms', why:'não protege contra ataques de rede ou de aplicação.'},
+    ],
+    tip:'Na prova: DDoS = Shield; SQL injection/XSS = WAF; os dois costumam andar com CloudFront.',
+  },
+  {
+    id:'segredos', nome:'Segredos e credenciais', resumo:'guardar senhas e chaves com rotação',
+    goals:['Tenho senha de banco no código','Preciso rotacionar chaves de API','Quero guardar credenciais com segurança'],
+    constraints:['com rotação automática','sem senha no código','com controle de acesso'],
+    must:[
+      {svc:'secretsmanager', why:'armazena e rotaciona segredos, como senhas de banco e chaves de API.'},
+    ],
+    nice:[
+      {svc:'kms', why:'criptografa os segredos em repouso.'},
+      {svc:'iam', why:'limita quem e qual aplicação pode ler cada segredo.'},
+      {svc:'rds', why:'tem integração de rotação de senha para o banco.'},
+    ],
+    avoid:[
+      {svc:'s3', why:'não é um cofre de segredos com rotação; um bucket não rotaciona senhas.'},
+      {svc:'cloudtrail', why:'audita acessos, mas não guarda nem rotaciona segredos.'},
+    ],
+    tip:'Na prova: “senha no código”, “rotação de segredo” = Secrets Manager; chaves de criptografia = KMS.',
+  },
+  {
+    id:'consultas-s3', nome:'Consultas no S3', resumo:'consultar dados do S3 com SQL',
+    goals:['Quero consultar logs no S3 com SQL','Preciso analisar dados sem carregar num banco','Tenho arquivos no S3 e quero fazer relatórios'],
+    constraints:['sem servidor','sem mover os dados','pagando por consulta'],
+    must:[
+      {svc:'athena', why:'consulta dados no S3 com SQL, sem servidor e sem carregar para um banco.'},
+    ],
+    nice:[
+      {svc:'s3', why:'é onde ficam os dados consultados, idealmente em formato colunar como Parquet.'},
+      {svc:'cloudwatch', why:'acompanha volume de dados escaneados e custo das consultas.'},
+    ],
+    avoid:[
+      {svc:'rds', why:'exigiria carregar os dados em um banco antes de consultar.'},
+      {svc:'ec2', why:'não é necessário provisionar servidor para consultar.'},
+    ],
+    tip:'Na prova: “SQL direto no S3”, “análise sem servidor” = Athena.',
+  },
+  {
+    id:'streaming', nome:'Streaming de dados', resumo:'processar dados contínuos em tempo real',
+    goals:['Recebo cliques em tempo real','Quero processar um fluxo contínuo de eventos','Tenho dados de IoT chegando sem parar'],
+    constraints:['em tempo real','sem perder eventos','com ordem por origem'],
+    must:[
+      {svc:'kinesis', why:'ingere e processa fluxos de dados em tempo real, com ordenação por partição.'},
+    ],
+    nice:[
+      {svc:'lambda', why:'consome o fluxo e processa cada lote de eventos.'},
+      {svc:'s3', why:'é destino comum para guardar os dados brutos do fluxo.'},
+      {svc:'cloudwatch', why:'acompanha métricas de atraso e throughput.'},
+    ],
+    avoid:[
+      {svc:'sqs', why:'é fila de trabalho, não plataforma de streaming com retenção e partições.'},
+      {svc:'rds', why:'banco relacional não ingere fluxo contínuo de eventos.'},
+    ],
+    tip:'Na prova: “streaming”, “tempo real”, “ordem por origem” = Kinesis; “fila” = SQS.',
+  },
+];
+
+const DICAS = {
+  'site-estatico': 'Você precisa de onde guardar os arquivos e de algo que os entregue rápido pelo mundo: pense em objetos + CDN.',
+  'api-serverless': 'O pedido fala em HTTP e em não gerenciar servidor: uma porta de entrada para a API + funções resolvem.',
+  'ecommerce-relacional': 'Procure SQL, transações e backup: é banco relacional, não NoSQL.',
+  'fila-pedidos': 'O objetivo é desacoplar e não perder mensagens: pense em fila, não em notificação.',
+  'rede-privada': 'Isolamento de rede, sub-redes e NAT moram em um único serviço.',
+  'escala-web': 'Picos de acesso pedem ajuste automático de capacidade + distribuição de tráfego.',
+  'cdn-videos': 'Conteúdo pesado lento fora do país: origem durável + cache na borda.',
+  'notificacoes': 'Vários assinantes recebendo o mesmo aviso ao mesmo tempo: é pub/sub.',
+  'seguranca-acesso': 'Quem pode acessar o quê, com mínimo privilégio e sem chave no código: identidade.',
+  'criptografia': 'Chaves, rotação e auditoria de uso: um serviço de gerenciamento de chaves.',
+  'observabilidade': 'Métricas, logs e alarmes num só lugar.',
+  'disco-instancia': 'É um disco em bloco preso a uma instância, e não um bucket de objetos.',
+  'arquivos-compartilhados': 'Várias instâncias Linux lendo o mesmo arquivo ao mesmo tempo: sistema de arquivos compartilhado.',
+  'auditoria': 'Quem fez o quê, quando e de onde: procure o serviço que registra chamadas de API.',
+  'protecao-web': 'Ataques na aplicação pedem filtro HTTP; ataques volumétricos pedem proteção de DDoS.',
+  'segredos': 'Senha no código e rotação automática: é um cofre de segredos, não um bucket.',
+  'consultas-s3': 'SQL direto nos arquivos do S3, sem carregar para um banco.',
+  'streaming': 'Fluxo contínuo com ordem por origem é streaming; fila é outra coisa.',
+};
+
+const RULES_HTML = `
+  <ul class="rules">
+    <li>🧑‍🍳 Leia o pedido do cliente e monte uma <b>receita</b> com até 3 serviços da AWS.</li>
+    <li>🧂 Clique nos ingredientes da despensa para adicionar; clique de novo (ou no slot) para remover.</li>
+    <li>🍳 Ao preparar, você recebe a <b>satisfação em %</b> e a análise de cada ferramenta.</li>
+    <li>✅ Ferramenta essencial presente: explicação de por que está certa.</li>
+    <li>❌ Ferramenta inadequada: explicação de por que não serve neste pedido.</li>
+    <li>🔥 Receitas com 70%+ mantêm a sequência; a média aparece no topo.</li>
+  </ul>`;
+
+/* ================= ESTADO ================= */
+const state = {
+  order:null, picked:[], answered:false, started:false,
+  round:0, total:0, streak:0, seq:0,
+  soundOn:true, musicOn:true, hintUsed:false,
+};
+
+/* ================= DOM ================= */
+const $ = (sel) => document.querySelector(sel);
+const overlayEl = $('#overlay');
+const orderTextEl = $('#orderText');
+const orderWhoEl = $('#orderWho');
+const orderAvatarEl = $('#orderAvatar');
+const orderIAEl = $('#orderIA');
+const pantryEl = $('#pantry');
+const slotsEl = $('#slots');
+const cookBtn = $('#btnCook');
+const pickInfo = $('#pickInfo');
+const hudRound = $('#hudRound');
+const hudAvg = $('#hudAvg');
+const hudStreak = $('#hudStreak');
+
+/* ================= ÁUDIO ================= */
+let audioCtx = null;
+function audioInit(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function toneAt(freq, dur, type, vol, at){
+  if(!state.soundOn || !audioCtx) return;
+  try{
+    const t0 = Math.max(audioCtx.currentTime, at);
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }catch(e){}
+}
+function tone(freq, dur, type, vol, delay){
+  if(!audioCtx) return;
+  toneAt(freq, dur, type, vol, audioCtx.currentTime + (delay || 0));
+}
+const sfx = {
+  click(){ tone(620, .05, 'square', .02); },
+  add(){ tone(740, .07, 'triangle', .03); tone(988, .08, 'triangle', .025, .06); },
+  remove(){ tone(330, .08, 'sine', .03); },
+  cook(){ tone(440, .1, 'triangle', .04); tone(660, .12, 'triangle', .04, .09); },
+  good(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, .18, 'triangle', .05, i * .07)); },
+  mid(){ tone(523.25, .16, 'sine', .05); tone(659.25, .18, 'sine', .04, .12); },
+  bad(){ tone(150, .28, 'sawtooth', .05); tone(110, .32, 'sawtooth', .04, .09); },
+};
+
+/* ================= TRILHA SONORA ================= */
+const MUSIC = { playing:false, timer:null, step:0, next:0 };
+const BPM = 126;
+const STEP = 60 / BPM / 2;
+const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const LEAD = [
+  72, 0, 76, 0, 79, 0, 76, 0, 81, 0, 79, 0, 76, 0, 74, 0,
+  72, 0, 76, 0, 79, 0, 84, 0, 83, 0, 79, 0, 76, 0, 74, 0,
+];
+const BASS = [48, 48, 45, 45, 41, 41, 43, 43];
+function scheduleMusic(){
+  if(!audioCtx) return;
+  if(!state.soundOn || !state.musicOn){ MUSIC.next = audioCtx.currentTime + .1; return; }
+  if(MUSIC.next < audioCtx.currentTime - .5) MUSIC.next = audioCtx.currentTime + .05;
+  while(MUSIC.next < audioCtx.currentTime + .25){
+    const i = MUSIC.step % 32;
+    const at = MUSIC.next;
+    if(LEAD[i]) toneAt(mtof(LEAD[i]), STEP * .85, 'square', .016, at);
+    if(i % 4 === 0) toneAt(mtof(BASS[(i / 4) % 8]), STEP * 3.2, 'triangle', .026, at);
+    if(i % 2 === 1) toneAt(1400, .025, 'square', .005, at);
+    MUSIC.step++;
+    MUSIC.next += STEP;
+  }
+}
+function startMusic(){
+  if(MUSIC.playing || !audioCtx) return;
+  MUSIC.playing = true;
+  MUSIC.step = 0;
+  MUSIC.next = audioCtx.currentTime + .1;
+  MUSIC.timer = setInterval(scheduleMusic, 60);
+  scheduleMusic();
+}
+function stopMusic(){
+  if(MUSIC.timer) clearInterval(MUSIC.timer);
+  MUSIC.timer = null;
+  MUSIC.playing = false;
+}
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR';
+    u.rate = 1.03;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ================= HELPERS ================= */
+const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+function esc(s){
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function ingName(id){ return ING[id] ? ING[id].name : id; }
+
+/* ================= PEDIDO ================= */
+function gerarPedido(){
+  let a = rand(ARCHETYPES);
+  if(state.order && ARCHETYPES.length > 1){
+    while(a.id === state.order.arch.id) a = rand(ARCHETYPES);
+  }
+  const goal = rand(a.goals);
+  const constraint = rand(a.constraints);
+  const cliente = rand(CLIENTES);
+  return {
+    arch: a,
+    texto: goal + ', ' + constraint + '.',
+    cliente,
+    ia: false,
+  };
+}
+function llmApi(){
+  if(typeof window.LanguageModel !== 'undefined') return window.LanguageModel;
+  if(window.ai && window.ai.languageModel) return window.ai.languageModel;
+  return null;
+}
+async function reescreverComIA(arq){
+  const api = llmApi();
+  if(!api || !api.create) return null;
+  try{
+    const session = await api.create();
+    const resp = await session.prompt(
+      'Você é um cliente de uma mentoria AWS CLF-C02. Reescreva o pedido abaixo em português do Brasil, em 1 ou 2 frases, com no máximo 160 caracteres, sem citar nome de serviço AWS. Responda só com o texto.\n\nPedido base: ' + arq.goals[0] + ', ' + arq.constraints[0] + '.\nContexto: ' + arq.resumo
+    );
+    if(session.destroy) session.destroy();
+    const t = String(resp || '').trim().replace(/^"|"$/g, '');
+    if(!t || t.length > 200) return null;
+    return t;
+  }catch(e){ return null; }
+}
+
+function novoPedido(){
+  const o = gerarPedido();
+  state.order = o;
+  state.picked = [];
+  state.answered = false;
+  state.hintUsed = false;
+  state.seq++;
+  const seq = state.seq;
+  resetDica();
+  renderOrder();
+  renderRecipe();
+  renderPantry();
+  if(llmApi()){
+    reescreverComIA(o.arch).then(txt => {
+      if(txt && state.seq === seq && state.order === o && !state.picked.length && !state.answered){
+        o.texto = txt;
+        o.ia = true;
+        renderOrder();
+      }
+    });
+  }
+}
+function renderOrder(){
+  const o = state.order;
+  if(!o) return;
+  orderTextEl.textContent = o.texto;
+  orderWhoEl.textContent = o.cliente.nome;
+  orderAvatarEl.textContent = o.cliente.emoji;
+  orderIAEl.style.display = o.ia ? '' : 'none';
+}
+
+/* ================= DESPENSA / RECEITA ================= */
+function renderPantry(){
+  const full = state.picked.length >= 3;
+  pantryEl.innerHTML = Object.keys(ING).map(id => {
+    const it = ING[id];
+    const on = state.picked.includes(id);
+    const off = full && !on;
+    return `<button class="ing${on ? ' on' : ''}${off ? ' off' : ''}" data-id="${id}"
+      style="--c:var(${CATS[it.cat].css})" aria-pressed="${on}"
+      title="${esc(it.name)} · ${esc(CATS[it.cat].label)}${off ? ' (receita cheia)' : ''}">
+      <span class="ico">${it.icon}</span>
+      <span class="meta"><b>${esc(it.name)}</b><small>${esc(CATS[it.cat].label)}</small></span>
+    </button>`;
+  }).join('');
+  pantryEl.querySelectorAll('.ing').forEach(btn => {
+    btn.addEventListener('click', () => toggleIng(btn.dataset.id));
+  });
+  pickInfo.textContent = state.picked.length + '/3 ingredientes' + (full ? ' · receita cheia' : '');
+}
+function renderRecipe(){
+  let html = '';
+  for(let i = 0; i < 3; i++){
+    const id = state.picked[i];
+    if(id){
+      const it = ING[id];
+      html += `<button type="button" class="slot filled" data-id="${id}" style="--c:var(${CATS[it.cat].css})" title="Remover ${esc(it.name)}">
+        <span class="ico">${it.icon}</span><span>${esc(it.name)}</span><span class="rm">✕</span></button>`;
+    } else {
+      html += `<div class="slot"><span class="num">${i + 1}</span> ingrediente</div>`;
+    }
+  }
+  slotsEl.innerHTML = html;
+  slotsEl.querySelectorAll('.slot.filled').forEach(el => {
+    el.addEventListener('click', () => toggleIng(el.dataset.id));
+  });
+  cookBtn.disabled = state.picked.length === 0 || state.answered;
+}
+function toggleIng(id){
+  if(state.answered) return;
+  const i = state.picked.indexOf(id);
+  if(i >= 0){ state.picked.splice(i, 1); sfx.remove(); }
+  else{
+    if(state.picked.length >= 3) return;
+    state.picked.push(id);
+    sfx.add();
+  }
+  renderRecipe();
+  renderPantry();
+}
+
+/* ================= AVALIAÇÃO ================= */
+function avaliar(a, picked){
+  const must = a.must || [], nice = a.nice || [], avoid = a.avoid || [];
+  const has = id => picked.includes(id);
+  const okMust = must.filter(m => has(m.svc));
+  const missMust = must.filter(m => !has(m.svc));
+  const okNice = nice.filter(n => has(n.svc));
+  const badAvoid = avoid.filter(x => has(x.svc));
+  const neutral = picked.filter(id =>
+    !must.some(m => m.svc === id) && !nice.some(n => n.svc === id) && !avoid.some(x => x.svc === id));
+
+  const core = must.length ? (okMust.length / must.length) * 70 : 70;
+  const bonus = Math.min(30, okNice.length * 15);
+  const penalty = badAvoid.length * 25 + neutral.length * 5;
+  const maxBase = 70 + Math.min(30, nice.length * 15);
+  const satisfaction = Math.max(0, Math.min(100, Math.round(((core + bonus - penalty) / maxBase) * 100)));
+
+  let verdict;
+  if(satisfaction >= 90) verdict = 'Resolve o problema com folga';
+  else if(satisfaction >= 70) verdict = 'Resolve bem o problema';
+  else if(satisfaction >= 45) verdict = 'Resolve em parte';
+  else if(satisfaction >= 1) verdict = 'Quase não resolve';
+  else verdict = 'Não resolve o problema';
+
+  const lines = [];
+  okMust.forEach(m => lines.push({kind:'ok', svc:m.svc, tag:'essencial', why:m.why}));
+  missMust.forEach(m => lines.push({kind:'miss', svc:m.svc, tag:'faltou', why:m.why}));
+  badAvoid.forEach(x => lines.push({kind:'bad', svc:x.svc, tag:'não indicado', why:x.why}));
+  neutral.forEach(id => lines.push({kind:'neutral', svc:id, tag:'não ajuda aqui',
+    why:'Serve para ' + ING[id].role + ', mas este pedido não precisa disso.'}));
+  okNice.forEach(n => lines.push({kind:'bonus', svc:n.svc, tag:'opcional', why:n.why}));
+  nice.filter(n => !has(n.svc)).slice(0, 1).forEach(n =>
+    lines.push({kind:'tip', svc:n.svc, tag:'poderia somar', why:n.why}));
+
+  const resumo = okMust.length + ' de ' + must.length + ' ferramentas essenciais cobertas' +
+    (badAvoid.length ? ' · ' + badAvoid.length + ' escolha(s) inadequada(s)' : '') +
+    (neutral.length ? ' · ' + neutral.length + ' sem relação com o pedido' : '');
+
+  return {
+    satisfaction, verdict, lines, resumo,
+    ref: must.map(m => ingName(m.svc)).join(' + '),
+    okCount: okMust.length, mustCount: must.length,
+  };
+}
+
+function cozinhar(){
+  if(!state.order || !state.picked.length || state.answered) return;
+  state.answered = true;
+  const r = avaliar(state.order.arch, state.picked);
+  if(state.hintUsed){
+    r.satisfaction = Math.max(0, r.satisfaction - 10);
+    r.hintPenalty = 10;
+    r.resumo += ' · dica usada (−10%)';
+  }
+  state.round++;
+  state.total += r.satisfaction;
+  state.streak = r.satisfaction >= 70 ? state.streak + 1 : 0;
+  updateHud();
+  sfx.cook();
+  if(r.satisfaction >= 70) sfx.good();
+  else if(r.satisfaction >= 45) sfx.mid();
+  else sfx.bad();
+  showResult(r);
+}
+function updateHud(){
+  hudRound.textContent = state.round;
+  hudAvg.textContent = state.round ? Math.round(state.total / state.round) + '%' : '0%';
+  hudStreak.textContent = state.streak;
+}
+
+/* ================= DICA / HUB ================= */
+function resetDica(){
+  const hl = document.getElementById('hintLine');
+  const b = document.getElementById('btnHint');
+  if(hl){ hl.style.display = 'none'; hl.textContent = ''; }
+  if(b){ b.disabled = false; b.textContent = '💡 Dica'; }
+}
+function usarDica(){
+  if(!state.order || state.answered || state.hintUsed) return;
+  state.hintUsed = true;
+  const hl = document.getElementById('hintLine');
+  const b = document.getElementById('btnHint');
+  hl.textContent = '💡 ' + (DICAS[state.order.arch.id] || 'Leia o pedido com calma e destaque a palavra-chave principal.');
+  hl.style.display = '';
+  b.disabled = true;
+  b.textContent = '💡 Dica usada (−10%)';
+  sfx.click();
+}
+function goHub(){
+  if(window.parent && window.parent !== window){
+    try{ window.parent.postMessage({type:'nuvem:hub'}, '*'); return; }catch(e){}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= OVERLAYS ================= */
+function showOverlay(html){
+  overlayEl.innerHTML = '<div class="modal">' + html + '</div>';
+  overlayEl.classList.add('open');
+  document.getElementById('app').inert = true;
+  const b = overlayEl.querySelector('.btn');
+  if(b) b.focus();
+}
+function hideOverlay(){
+  overlayEl.classList.remove('open');
+  overlayEl.innerHTML = '';
+  document.getElementById('app').inert = false;
+}
+function showStart(){
+  showOverlay(`
+    <div class="logoBig">☁️</div>
+    <h1>Nuvem Chef</h1>
+    <p class="sub">Monte a receita de serviços AWS que resolve o pedido do cliente</p>
+    ${RULES_HTML}
+    <p class="sense">🎧 Ative o som para a experiência completa · 🔊 lê o pedido em voz alta</p>
+    <button class="btn" id="ovStart">Começar ▶</button>
+  `);
+  document.getElementById('ovStart').addEventListener('click', () => {
+    audioInit();
+    if(state.musicOn) startMusic();
+    hideOverlay();
+    state.started = true;
+    novoPedido();
+  });
+}
+function showHelp(){
+  showOverlay(`
+    <div class="logoBig">❓</div>
+    <h1>Como jogar</h1>
+    ${RULES_HTML}
+    <p class="sense">Cada serviço pode ser essencial, opcional ou inadequado para o pedido — a análise explica o porquê de cada um.</p>
+    <button class="btn" id="ovClose">Fechar</button>
+  `);
+  document.getElementById('ovClose').addEventListener('click', hideOverlay);
+}
+function showResult(r){
+  const dialColor = r.satisfaction >= 70 ? 'var(--good)' : r.satisfaction >= 45 ? 'var(--gold)' : 'var(--bad)';
+  const icons = {ok:'✅', miss:'⚠️', bad:'❌', neutral:'➖', bonus:'➕', tip:'💡'};
+  const linhas = r.lines.map(l => `
+    <li class="${l.kind}">
+      <span class="sico">${icons[l.kind] || '•'}</span>
+      <div>
+        <span class="sname">${esc(ingName(l.svc))}</span>
+        <span class="tag">${esc(l.tag)}</span>
+        <span class="why">${esc(l.why)}</span>
+      </div>
+    </li>`).join('');
+  const chips = state.picked.map(id => `<span class="chip">${ING[id].icon} ${esc(ingName(id))}</span>`).join('') || '<span class="chip">receita vazia</span>';
+
+  showOverlay(`
+    <div class="resHead">
+      <div class="dial" style="--p:${r.satisfaction}; --dialc:${dialColor}">
+        <div><b>${r.satisfaction}%</b><span>satisfação</span></div>
+      </div>
+      <div>
+        <h2>${esc(r.verdict)}</h2>
+        <p>${esc(r.resumo)}. A satisfação mostra o quanto a sua receita cobre o que o pedido exige, com bônus por complementos e desconto por escolhas erradas.</p>
+      </div>
+    </div>
+    <div class="secTitle">Sua receita</div>
+    <div class="chips">${chips}</div>
+    <div class="secTitle">Análise dos ingredientes</div>
+    <ul class="fb">${linhas}</ul>
+    <div class="refBox"><b>Receita de referência:</b> ${esc(r.ref)}</div>
+    <div class="tipBox"><b>💡 Dica para a prova:</b> ${esc(state.order.arch.tip)}</div>
+    <button class="btn" id="ovNext">Próximo pedido →</button>
+  `);
+  document.getElementById('ovNext').addEventListener('click', () => {
+    hideOverlay();
+    novoPedido();
+  });
+}
+
+/* ================= EVENTOS ================= */
+function bindUI(){
+  $('#btnSound').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    $('#btnSound').textContent = state.soundOn ? '🔊' : '🔇';
+    if(state.soundOn){ audioInit(); if(state.musicOn) startMusic(); sfx.click(); }
+    else stopMusic();
+  });
+  $('#btnMusic').addEventListener('click', () => {
+    state.musicOn = !state.musicOn;
+    const b = $('#btnMusic');
+    b.classList.toggle('off', !state.musicOn);
+    b.title = 'Trilha sonora: ' + (state.musicOn ? 'ligada' : 'desligada');
+    if(state.musicOn){ audioInit(); startMusic(); } else stopMusic();
+  });
+  $('#btnHelp').addEventListener('click', showHelp);
+  $('#btnA11y').addEventListener('click', openA11y);
+  $('#a11yClose').addEventListener('click', closeA11y);
+  document.querySelectorAll('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+  document.getElementById('a11yPanel').addEventListener('keydown', e => { if(e.key === 'Escape') closeA11y(); });
+  overlayEl.addEventListener('keydown', e => {
+    if(e.key !== 'Tab') return;
+    const f = overlayEl.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])');
+    if(!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  });
+  $('#btnHint').addEventListener('click', usarDica);
+  $('#btnHub').addEventListener('click', goHub);
+  $('#btnSpeak').addEventListener('click', () => {
+    if(state.order) speak(state.order.texto);
+  });
+  cookBtn.addEventListener('click', cozinhar);
+  window.addEventListener('keydown', (e) => {
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.key.toUpperCase() === 'H') usarDica();
+  });
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try{ Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); }catch(e){}
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  document.querySelectorAll('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try{ localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); }catch(e){}
+}
+function openA11y(){
+  document.getElementById('a11yPanel').classList.add('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'true');
+  document.getElementById('app').inert = true;
+  document.getElementById('a11yClose').focus();
+}
+function closeA11y(){
+  document.getElementById('a11yPanel').classList.remove('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'false');
+  document.getElementById('app').inert = false;
+  document.getElementById('btnA11y').focus();
+}
+
+/* ================= INIT ================= */
+function init(){
+  state.soundOn = true;
+  bindUI();
+  applyA11y();
+  renderPantry();
+  renderRecipe();
+  updateHud();
+  showStart();
+}
+init();
+
+})();
+</script>
+</body>
+</html>

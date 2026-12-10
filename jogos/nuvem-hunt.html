@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Hunt · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --aws:#ff9900; --gold:#ffd166;
+    --bg0:#061018; --bg1:#0b1a24;
+    --panel:#0f202b; --panel2:#152c3a;
+    --line:#24404f; --ink:#eaf4f8; --muted:#8fa8b8;
+    --cream:#fff6e6; --inkDark:#1d2433;
+    --good:#35d07f; --bad:#ff5d73;
+  }
+  html,body{height:100%}
+  body{
+    margin:0; min-height:100vh; overflow:hidden; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 15% -10%, rgba(255,153,0,.10), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(53,208,127,.10), transparent 60%),
+      linear-gradient(180deg,var(--bg1),var(--bg0));
+  }
+  #app{
+    height:100vh; max-width:1440px; margin:0 auto; padding:10px 16px 12px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  /* ---------- topbar ---------- */
+  .topbar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:44px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.3px; white-space:nowrap}
+  .brand small{
+    font-size:10px; font-weight:800; letter-spacing:.14em; color:#1b1200;
+    background:var(--aws); border-radius:99px; padding:3px 8px; margin-left:6px; vertical-align:2px;
+  }
+  .stats{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .stat{
+    display:flex; align-items:center; gap:6px; font-size:14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:99px; padding:4px 12px;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat b{color:var(--gold); font-size:15px}
+  .shells{color:var(--gold); letter-spacing:2px; font-size:16px; line-height:1}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer;
+    display:grid; place-items:center; transition:.15s;
+  }
+  .iconbtn:hover{border-color:var(--aws); transform:translateY(-1px)}
+  .iconbtn.off{opacity:.4}
+  /* ---------- pergunta ---------- */
+  .qbar{
+    display:flex; align-items:center; gap:12px; padding:9px 16px; min-height:56px;
+    background:linear-gradient(180deg,#fff8ec,#ffefd4); color:var(--inkDark);
+    border-radius:14px; border:3px dashed #d9b45a; box-shadow:0 8px 20px rgba(0,0,0,.3);
+  }
+  .qlbl{
+    flex:none; font-size:10px; font-weight:900; letter-spacing:.12em; text-transform:uppercase;
+    color:#8a5a00; background:#ffe6a8; border-radius:99px; padding:4px 9px;
+  }
+  .qbar p{margin:0; font-size:15px; font-weight:800; line-height:1.3}
+  /* ---------- campo ---------- */
+  .field{
+    position:relative; flex:1; min-height:0; overflow:hidden; border-radius:14px;
+    border:2px solid #2a4a5a; cursor:crosshair;
+    background:linear-gradient(180deg,#79c7ff 0%,#bfe6ff 55%,#e7f6ff 70%,#6cc24a 70%,#2f8a2f 100%);
+  }
+  .cloud{position:absolute; background:#fff; border-radius:99px; opacity:.9; filter:blur(.3px)}
+  .cloud::before,.cloud::after{content:''; position:absolute; background:#fff; border-radius:50%}
+  .c1{width:130px; height:34px; left:9%; top:12%}
+  .c1::before{width:54px; height:54px; left:18px; top:-24px}
+  .c1::after{width:40px; height:40px; left:66px; top:-16px}
+  .c2{width:100px; height:26px; left:58%; top:7%}
+  .c2::before{width:44px; height:44px; left:14px; top:-20px}
+  .c2::after{width:32px; height:32px; left:52px; top:-12px}
+  .c3{width:80px; height:20px; left:80%; top:26%}
+  .c3::before{width:34px; height:34px; left:10px; top:-16px}
+  .c3::after{width:26px; height:26px; left:42px; top:-10px}
+  .bush{position:absolute; bottom:-18px; background:radial-gradient(circle at 50% 30%,#4fae3f,#2c7a28); border-radius:50% 50% 0 0}
+  .b1{width:220px; height:90px; left:-30px}
+  .b2{width:180px; height:70px; left:32%}
+  .b3{width:260px; height:100px; right:-40px}
+  .dog{
+    position:absolute; left:18px; bottom:8px; font-size:44px; z-index:5; line-height:1;
+    transition:transform .2s; transform-origin:bottom center;
+  }
+  .dog.fetch{animation:dogJump .8s ease}
+  @keyframes dogJump{
+    0%{transform:translateY(0) rotate(0)}
+    30%{transform:translateY(-46px) rotate(-8deg)}
+    55%{transform:translateY(0) rotate(4deg)}
+    75%{transform:translateY(-20px) rotate(-3deg)}
+    100%{transform:translateY(0)}
+  }
+  .dog.laugh{animation:dogLaugh .4s 3}
+  @keyframes dogLaugh{50%{transform:rotate(8deg) scale(1.08)}}
+  .bubble{
+    position:absolute; left:40px; bottom:46px; background:#fff; color:#1d2433;
+    font-size:12px; font-weight:900; border-radius:10px; padding:4px 8px; white-space:nowrap;
+    opacity:0; transform:scale(.6); transition:.15s; border:2px solid #1d2433;
+  }
+  .bubble::after{content:''; position:absolute; left:10px; bottom:-7px; border:6px solid transparent; border-top-color:#1d2433}
+  .bubble.show{opacity:1; transform:scale(1)}
+  /* ---------- patos ---------- */
+  .duck{
+    position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:0; padding:0; cursor:crosshair; font-family:inherit;
+    will-change:transform; z-index:3; -webkit-tap-highlight-color:transparent;
+  }
+  .duck .dEmoji{
+    font-size:44px; line-height:1; filter:drop-shadow(0 3px 2px rgba(0,0,0,.25));
+    animation:flap .45s infinite alternate;
+  }
+  @keyframes flap{from{transform:rotate(-7deg) scaleY(1)} to{transform:rotate(5deg) scaleY(.88)}}
+  .duck .dName{
+    font-size:11px; font-weight:900; background:rgba(8,20,30,.85); color:#fff;
+    border-radius:99px; padding:2px 9px; white-space:nowrap; border:1px solid rgba(255,255,255,.28);
+    letter-spacing:.02em;
+  }
+  .duck:hover .dName{background:var(--aws); color:#1b1200}
+  .duck.hit{pointer-events:none}
+  .duck.hit .dEmoji{animation:fall .55s forwards}
+  .duck.hit .dName{opacity:0; transition:.3s}
+  @keyframes fall{to{transform:translateY(150px) rotate(85deg); opacity:0}}
+  .duck.gone{opacity:0; transition:.4s}
+  /* ---------- rodapé ---------- */
+  .bottom{display:flex; align-items:center; gap:12px; min-height:44px}
+  .msg{
+    flex:1; font-size:13px; line-height:1.35; padding:8px 14px; border-radius:10px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--ink);
+  }
+  .msg.good{border-color:rgba(53,208,127,.55); background:rgba(53,208,127,.08)}
+  .msg.bad{border-color:rgba(255,93,115,.55); background:rgba(255,93,115,.08)}
+  .msg b{color:var(--gold)}
+  .btn{
+    background:linear-gradient(180deg,#ffb347,#ff9900); color:#1b1200; border:0; border-radius:12px;
+    padding:11px 22px; font-weight:900; font-size:14px; cursor:pointer; font-family:inherit;
+    box-shadow:0 5px 0 #b36b00; transition:.1s; white-space:nowrap;
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 3px 0 #b36b00}
+  .btn:disabled{opacity:.4; cursor:not-allowed}
+  .btn:focus-visible{outline:3px solid #fff; outline-offset:3px}
+  /* ---------- overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    padding:18px; background:rgba(3,8,14,.8); backdrop-filter:blur(4px);
+  }
+  .overlay.open{display:flex}
+  .modal{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto; text-align:center;
+    background:linear-gradient(180deg,#132733,#0c1a24); border:1px solid var(--line);
+    border-radius:20px; padding:24px 28px; box-shadow:0 30px 80px rgba(0,0,0,.6);
+    animation:modalIn .25s ease;
+  }
+  @keyframes modalIn{from{opacity:0; transform:translateY(12px) scale(.98)} to{opacity:1; transform:none}}
+  .modal h1{margin:6px 0 4px; font-size:28px}
+  .modal .sub{margin:0; color:var(--muted); font-size:14px}
+  .logoBig{font-size:46px; line-height:1}
+  .rules{
+    text-align:left; margin:14px auto 16px; max-width:540px; padding:0; list-style:none;
+    display:flex; flex-direction:column; gap:8px; font-size:14px; color:#c9dbe4; line-height:1.35;
+  }
+  .sense{color:var(--muted); font-size:12.5px; margin:12px 0 16px}
+  .diffRow{display:flex; gap:8px; justify-content:center; margin:0 0 14px; flex-wrap:wrap}
+  .diffBtn{
+    background:transparent; color:var(--ink); border:1px solid var(--line); border-radius:99px;
+    padding:7px 16px; font:inherit; font-weight:800; font-size:13px; cursor:pointer; transition:.15s;
+  }
+  .diffBtn:hover{border-color:var(--gold)}
+  .diffBtn.active{background:var(--gold); color:#1b1200; border-color:var(--gold)}
+  .diffBtn:focus-visible{outline:3px solid #fff; outline-offset:2px}
+  .scoreRow{display:flex; gap:10px; justify-content:center; margin:16px 0 6px; flex-wrap:wrap}
+  .scoreRow>div{
+    background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:12px;
+    padding:8px 14px; min-width:86px; display:flex; flex-direction:column; gap:2px;
+  }
+  .scoreRow b{font-size:22px; color:var(--aws); font-variant-numeric:tabular-nums}
+  .scoreRow span{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+  /* ---------- acessibilidade ---------- */
+  .skip{position:fixed; left:12px; top:-64px; z-index:300; background:var(--gold); color:#1b1200; padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+  :focus-visible{outline:3px solid #fff; outline-offset:2px}
+  #app:focus{outline:none}
+  .a11y-contrast{--muted:#e8f1f6; --line:#7d9caf; --panel:#000; --panel2:#0b161d; background:#000}
+  .a11y-big .qbar p,.a11y-big .msg,.a11y-big .dName,.a11y-big .rules,.a11y-big .modal .sub,.a11y-big .diffBtn{font-size:1.2em !important}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+  @media (prefers-contrast: more){:root{--muted:#e8f1f6; --line:#7d9caf}}
+  @media (forced-colors: active){.btn,.iconbtn,.tab,.diffBtn,.duck{forced-color-adjust:none; border:1px solid ButtonText}}
+  .pausedTag{position:absolute; inset:0; display:grid; place-items:center; background:rgba(4,10,16,.45); color:#fff; font-weight:900; font-size:26px; letter-spacing:.06em; z-index:6; pointer-events:none}
+  .pausedTag[hidden]{display:none}
+  .a11yPanel{position:fixed; inset:0; z-index:250; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.72)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:400px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.6); text-align:left}
+  .a11yBox h2{margin:0 0 12px; font-size:19px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--aws); flex:none}
+  .a11yNote{font-size:11.5px; color:var(--muted); margin:8px 0 0}
+  .a11yBox .btn{width:100%; margin-top:14px}
+  /* ---------- responsive ---------- */
+  @media (max-width:900px), (max-height:680px){
+    body{overflow:auto}
+    #app{height:auto; min-height:100vh}
+    .field{min-height:320px}
+  }
+  @media (max-width:620px){
+    #app{padding:8px 8px 10px; gap:6px}
+    .brand{font-size:15px}
+    .brand small{display:none}
+    .stat{padding:3px 8px; font-size:12px; gap:4px}
+    .stat b{font-size:12px}
+    .iconbtn{width:28px; height:28px; border-radius:8px; font-size:14px}
+    .qbar{padding:7px 10px; gap:8px; min-height:48px; border-width:2px}
+    .qlbl{font-size:8.5px; padding:3px 7px}
+    .qbar p{font-size:12.5px}
+    .duck .dEmoji{font-size:34px}
+    .duck .dName{font-size:9.5px; padding:1px 7px}
+    .dog{font-size:34px}
+    .msg{font-size:11.5px; padding:6px 9px}
+    .btn{padding:9px 14px; font-size:12.5px}
+    .modal{padding:18px 16px}
+    .modal h1{font-size:22px}
+    .rules{font-size:12.5px; gap:6px}
+    .logoBig{font-size:34px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Pular para o jogo</a>
+<div id="app" tabindex="-1">
+  <header class="topbar">
+    <div class="brand">🦆 Nuvem Hunt <small>CLF-C02</small></div>
+    <div class="stats">
+      <div class="stat" title="Pontos">🏆 <b id="hudScore">0</b></div>
+      <div class="stat" title="Rodada">🌊 <b id="hudRound">1/5</b></div>
+      <div class="stat shells" id="hudShots" title="Munição">●●●</div>
+      <div class="stat" title="Dificuldade">🎚️ <b id="hudDiff">Médio</b></div>
+      <button class="iconbtn" id="btnHub" title="Voltar ao hub de jogos">🏠</button>
+      <button class="iconbtn" id="btnSound" title="Liga/desliga os efeitos sonoros">🔊</button>
+      <button class="iconbtn" id="btnMusic" title="Trilha sonora: ligada">🎵</button>
+      <button class="iconbtn" id="btnHelp" title="Como jogar">❓</button>
+      <button class="iconbtn" id="btnA11y" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnPause" title="Pausar (Espaço)" aria-pressed="false">⏸️</button>
+    </div>
+  </header>
+
+  <div class="qbar">
+    <span class="qlbl">🎯 Atire no serviço que resolve</span>
+    <p id="question">Clique em “Começar” para o primeiro desafio.</p>
+  </div>
+
+  <main class="field" id="field">
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+    <div class="bush b1"></div><div class="bush b2"></div><div class="bush b3"></div>
+    <div class="dog" id="dog">🐶<span class="bubble" id="bubble" aria-hidden="true">HA HA!</span></div>
+    <div class="pausedTag" id="pausedTag" hidden>⏸️ Pausado</div>
+  </main>
+
+  <div class="bottom">
+    <div class="msg" id="msg" role="status" aria-live="polite">Clique nos patos para atirar. Cada rodada tem 3 tiros.</div>
+    <button class="btn" id="btnNext" hidden>Próxima rodada →</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Janela do jogo"></div>
+
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <label><input type="checkbox" data-a11y="calm"> Modo calmo (patos mais lentos)</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btn" id="a11yClose">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= DADOS ================= */
+const ING = {
+  ec2:{name:'EC2', icon:'🖥️', role:'servidor virtual com controle do sistema operacional'},
+  lambda:{name:'Lambda', icon:'⚡', role:'executa código por evento, sem servidor para administrar'},
+  s3:{name:'S3', icon:'📦', role:'armazenamento de objetos durável e escalável'},
+  ebs:{name:'EBS', icon:'💾', role:'disco em bloco ligado a uma instância EC2'},
+  efs:{name:'EFS', icon:'🗂️', role:'sistema de arquivos compartilhado entre instâncias Linux'},
+  rds:{name:'RDS', icon:'🗄️', role:'banco relacional gerenciado'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', role:'banco NoSQL chave-valor de baixa latência'},
+  cloudfront:{name:'CloudFront', icon:'🌐', role:'CDN com cache na borda, perto do usuário'},
+  route53:{name:'Route 53', icon:'🧭', role:'DNS gerenciado e registro de domínios'},
+  vpc:{name:'VPC', icon:'🕸️', role:'rede virtual isolada com sub-redes'},
+  elb:{name:'ELB', icon:'⚖️', role:'distribui tráfego entre vários alvos'},
+  apigw:{name:'API Gateway', icon:'🚪', role:'porta de entrada gerenciada para APIs HTTP'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', role:'ajusta a capacidade conforme a demanda'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', role:'métricas, logs e alarmes'},
+  sqs:{name:'SQS', icon:'📬', role:'fila de mensagens para desacoplar'},
+  sns:{name:'SNS', icon:'📣', role:'notificações pub/sub para vários assinantes'},
+  iam:{name:'IAM', icon:'🔐', role:'usuários, papéis e permissões'},
+  kms:{name:'KMS', icon:'🔑', role:'gerencia chaves de criptografia'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', role:'registra chamadas de API e ações de usuários'},
+  waf:{name:'WAF', icon:'🛡️', role:'filtra requisições HTTP maliciosas'},
+  shield:{name:'Shield', icon:'🚧', role:'proteção gerenciada contra ataques DDoS'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', role:'guarda e rotaciona senhas e chaves'},
+  athena:{name:'Athena', icon:'🔎', role:'consulta dados no S3 com SQL, sem servidor'},
+  kinesis:{name:'Kinesis', icon:'🌊', role:'processa fluxos de dados em tempo real'},
+};
+
+const HUNT_QUESTIONS = [
+  {q:'Guarda objetos com durabilidade de 11 noves', a:'s3', why:'S3 é armazenamento de objetos, feito para durabilidade e escala.'},
+  {q:'Executa código por evento, sem servidor para administrar', a:'lambda', why:'Lambda é serverless: roda no evento e escala sozinha.'},
+  {q:'Banco relacional gerenciado, com backup automático', a:'rds', why:'RDS é o banco relacional gerenciado (MySQL, PostgreSQL...).'},
+  {q:'Banco NoSQL de baixa latência para picos de tráfego', a:'dynamodb', why:'DynamoDB é NoSQL gerenciado, com latência de milissegundos.'},
+  {q:'Cache de conteúdo na borda, perto do usuário', a:'cloudfront', why:'CloudFront é CDN: cacheia nas edge locations.'},
+  {q:'Traduz nomes de domínio em endereços (DNS)', a:'route53', why:'Route 53 é o DNS gerenciado da AWS.'},
+  {q:'Rede virtual isolada com sub-redes e NAT', a:'vpc', why:'VPC é a sua rede isolada dentro da AWS.'},
+  {q:'Distribui tráfego HTTP entre várias instâncias', a:'elb', why:'Elastic Load Balancing distribui requisições entre os alvos.'},
+  {q:'Ajusta a capacidade sozinho conforme a demanda', a:'autoscaling', why:'Auto Scaling adiciona e remove instâncias automaticamente.'},
+  {q:'Métricas, logs e alarmes dos recursos', a:'cloudwatch', why:'CloudWatch centraliza observabilidade e alarmes.'},
+  {q:'Fila de mensagens para desacoplar produtor e consumidor', a:'sqs', why:'SQS segura as mensagens até o consumidor processar.'},
+  {q:'Notifica vários assinantes de um tópico (pub/sub)', a:'sns', why:'SNS publica em um tópico e entrega para todos os inscritos.'},
+  {q:'Controla permissões de usuários, papéis e políticas', a:'iam', why:'IAM define quem pode acessar o quê.'},
+  {q:'Gerencia chaves de criptografia com rotação', a:'kms', why:'KMS cuida das chaves de criptografia e da auditoria de uso.'},
+  {q:'Disco em bloco persistente de uma instância EC2', a:'ebs', why:'EBS é o volume em bloco preso à instância, com snapshots.'},
+  {q:'Arquivos compartilhados entre várias instâncias Linux', a:'efs', why:'EFS é o sistema de arquivos compartilhado entre instâncias.'},
+  {q:'Máquina virtual com controle total do sistema operacional', a:'ec2', why:'EC2 é a máquina virtual (IaaS): você administra o SO.'},
+  {q:'Porta de entrada gerenciada para APIs HTTP', a:'apigw', why:'API Gateway expõe rotas HTTP com autenticação e limites.'},
+  {q:'Registra quem chamou qual API e quando', a:'cloudtrail', why:'CloudTrail audita chamadas de API e ações na conta.'},
+  {q:'Filtra requisições HTTP maliciosas (SQL injection, XSS)', a:'waf', why:'AWS WAF protege aplicações web contra ataques comuns.'},
+  {q:'Protege contra ataques DDoS', a:'shield', why:'AWS Shield protege a infraestrutura contra DDoS.'},
+  {q:'Guarda e rotaciona senhas e chaves de API', a:'secretsmanager', why:'Secrets Manager centraliza segredos com rotação.'},
+  {q:'Consulta dados no S3 com SQL, sem servidor', a:'athena', why:'Athena consulta o S3 com SQL sem carregar para um banco.'},
+  {q:'Processa fluxos de dados em tempo real', a:'kinesis', why:'Kinesis ingere e processa streaming de eventos.'},
+  {q:'Capacidade ociosa com até 90% de desconto, mas pode ser interrompida', a:'ec2', why:'As instâncias Spot da EC2 usam capacidade ociosa.'},
+  {q:'Snapshot de disco de uma instância EC2', a:'ebs', why:'EBS permite snapshots dos volumes.'},
+  {q:'Alarme quando a CPU passar de 80%', a:'cloudwatch', why:'CloudWatch monitora métricas e dispara alarmes.'},
+  {q:'Distribui tráfego e remove alvos que falham no health check', a:'elb', why:'Elastic Load Balancing distribui e verifica a saúde dos alvos.'},
+  {q:'Ajusta instâncias entre mínimo, desejado e máximo', a:'autoscaling', why:'Auto Scaling respeita os limites mínimo, desejado e máximo.'},
+  {q:'Arquivamento de longo prazo com recuperação em horas', a:'s3', why:'As classes Glacier do S3 guardam dados por anos com baixo custo.'},
+];
+
+const TOTAL_ROUNDS = 5;
+const DIFF = {
+  facil:{label:'Fácil', speed:.75, shots:4, decoys:3},
+  medio:{label:'Médio', speed:1, shots:3, decoys:4},
+  dificil:{label:'Difícil', speed:1.35, shots:2, decoys:5},
+};
+
+const RULES_HTML = `
+  <ul class="rules">
+    <li>🎯 Cada rodada mostra um pedido. Os patos carregam nomes de serviços AWS.</li>
+    <li>🖱️ Clique no pato que <b>resolve o pedido</b> para atirar.</li>
+    <li>🔫 Você tem <b>3 tiros</b> por rodada. Errar gasta um tiro.</li>
+    <li>🦆 Se o pato certo fugir (ou os tiros acabarem), a rodada termina.</li>
+    <li>🐶 O cachorro busca o acerto e ri do erro, como no clássico.</li>
+    <li>🌊 São 5 rodadas. Acertos rápidos com munição sobrando valem mais.</li>
+    <li>🎚️ A dificuldade muda a velocidade dos patos, a munição e a quantidade de distratores.</li>
+  </ul>`;
+
+/* ================= ESTADO ================= */
+const state = {
+  running:false, paused:false, answered:false,
+  round:0, score:0, shots:3, wins:0,
+  pool:[], ducks:[], question:null,
+  soundOn:true, musicOn:true,
+  diff:'medio', maxShots:3,
+};
+
+/* ================= DOM ================= */
+const $ = (sel) => document.querySelector(sel);
+const fieldEl = $('#field');
+const overlayEl = $('#overlay');
+const questionEl = $('#question');
+const msgEl = $('#msg');
+const nextBtn = $('#btnNext');
+const dogEl = $('#dog');
+const bubbleEl = $('#bubble');
+const hudScore = $('#hudScore');
+const hudRound = $('#hudRound');
+const hudShots = $('#hudShots');
+
+/* ================= ÁUDIO ================= */
+let audioCtx = null;
+function audioInit(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function toneAt(freq, dur, type, vol, at){
+  if(!state.soundOn || !audioCtx) return;
+  try{
+    const t0 = Math.max(audioCtx.currentTime, at);
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }catch(e){}
+}
+function tone(freq, dur, type, vol, delay){
+  if(!audioCtx) return;
+  toneAt(freq, dur, type, vol, audioCtx.currentTime + (delay || 0));
+}
+const sfx = {
+  quack(){ tone(330, .08, 'sawtooth', .04); tone(250, .1, 'sawtooth', .04, .09); },
+  shot(){ tone(900, .03, 'square', .02); tone(480, .05, 'square', .015, .02); },
+  hit(){ [660, 880, 1320].forEach((f, i) => tone(f, .12, 'triangle', .05, i * .06)); },
+  wrong(){ tone(220, .12, 'square', .05); tone(180, .16, 'square', .045, .1); tone(140, .22, 'square', .04, .2); },
+  bark(){ tone(260, .07, 'sawtooth', .05); tone(190, .08, 'sawtooth', .045, .08); tone(240, .06, 'sawtooth', .04, .18); },
+  lose(){ [300, 260, 220, 180].forEach((f, i) => tone(f, .18, 'square', .05, i * .1)); },
+  dogLaugh(){ [220, 280, 220, 280].forEach((f, i) => tone(f, .1, 'square', .04, i * .12)); },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .05, i * .08)); },
+  ui(){ tone(520, .05, 'square', .02); },
+  round(){ tone(660, .08, 'triangle', .035); tone(880, .1, 'triangle', .03, .08); },
+};
+
+/* ================= TRILHA SONORA ================= */
+const MUSIC = { playing:false, timer:null, step:0, next:0 };
+const BPM = 132;
+const STEP = 60 / BPM / 2; // colcheia
+const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
+// loop de 32 colcheias em dó maior
+const LEAD = [
+  72, 0, 76, 0, 79, 0, 76, 0, 81, 0, 79, 0, 76, 0, 74, 0,
+  72, 0, 76, 0, 79, 0, 84, 0, 83, 0, 79, 0, 76, 0, 74, 0,
+];
+const BASS = [48, 48, 45, 45, 41, 41, 43, 43];
+
+function scheduleMusic(){
+  if(!audioCtx) return;
+  if(!state.soundOn || !state.musicOn){
+    MUSIC.next = audioCtx.currentTime + .1;
+    return;
+  }
+  if(MUSIC.next < audioCtx.currentTime - .5) MUSIC.next = audioCtx.currentTime + .05;
+  while(MUSIC.next < audioCtx.currentTime + .25){
+    const i = MUSIC.step % 32;
+    const at = MUSIC.next;
+    if(LEAD[i]) toneAt(mtof(LEAD[i]), STEP * .85, 'square', .016, at);
+    if(i % 4 === 0) toneAt(mtof(BASS[(i / 4) % 8]), STEP * 3.2, 'triangle', .026, at);
+    if(i % 2 === 1) toneAt(1400, .025, 'square', .005, at);
+    MUSIC.step++;
+    MUSIC.next += STEP;
+  }
+}
+function startMusic(){
+  if(MUSIC.playing || !audioCtx) return;
+  MUSIC.playing = true;
+  MUSIC.step = 0;
+  MUSIC.next = audioCtx.currentTime + .1;
+  MUSIC.timer = setInterval(scheduleMusic, 60);
+  scheduleMusic();
+}
+function stopMusic(){
+  if(MUSIC.timer) clearInterval(MUSIC.timer);
+  MUSIC.timer = null;
+  MUSIC.playing = false;
+}
+
+/* ================= HELPERS ================= */
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function goHub(){
+  if(window.parent && window.parent !== window){
+    try{ window.parent.postMessage({type:'nuvem:hub'}, '*'); return; }catch(e){}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= HUD ================= */
+function updateHud(){
+  hudScore.textContent = state.score;
+  hudRound.textContent = Math.min(state.round, TOTAL_ROUNDS) + '/' + TOTAL_ROUNDS;
+  hudShots.textContent = '●'.repeat(Math.max(0, state.shots)) + '○'.repeat(Math.max(0, state.maxShots - state.shots));
+  const hd = document.getElementById('hudDiff');
+  if(hd) hd.textContent = DIFF[state.diff].label;
+}
+
+/* ================= LOOP ================= */
+let raf = null, lastTs = 0;
+
+function loop(ts){
+  if(!state.running) return;
+  if(!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if(state.paused){ raf = requestAnimationFrame(loop); return; }
+
+  const w = fieldEl.clientWidth;
+  for(const d of state.ducks){
+    if(!d.alive) continue;
+    if(ts < d.t0) continue;
+    d.x += d.speed * d.dir * dt;
+    const bob = a11y.nomotion ? 0 : Math.sin(ts / 300 + d.phase) * 9;
+    d.el.style.transform = 'translate(' + d.x + 'px,' + (d.y + bob) + 'px)';
+    const fugiu = d.dir > 0 ? d.x > w + 30 : d.x < -160;
+    if(fugiu){
+      d.alive = false;
+      d.el.remove();
+      if(d.correct && !state.answered){
+        loseRound('O serviço certo fugiu!');
+        return;
+      }
+    }
+  }
+  raf = requestAnimationFrame(loop);
+}
+
+function stopDucks(fade){
+  cancelAnimationFrame(raf);
+  raf = null;
+  for(const d of state.ducks){
+    if(!d.alive) continue;
+    d.alive = false;
+    if(fade){
+      d.el.classList.add('gone');
+      setTimeout(() => d.el.remove(), 420);
+    } else {
+      d.el.remove();
+    }
+  }
+  state.ducks = [];
+}
+
+/* ================= RODADA ================= */
+function startRound(){
+  state.round++;
+  state.shots = state.maxShots;
+  state.answered = false;
+  state.paused = false;
+  state.running = true;
+  state.question = state.pool[(state.round - 1) % state.pool.length];
+  questionEl.textContent = state.question.q;
+  msgEl.textContent = 'Mire e clique no pato certo!';
+  msgEl.className = 'msg';
+  nextBtn.hidden = true;
+  updateHud();
+  spawnDucks();
+  lastTs = 0;
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
+  sfx.quack();
+}
+
+function spawnDucks(){
+  const correct = state.question.a;
+  const others = shuffle(Object.keys(ING).filter(id => id !== correct)).slice(0, DIFF[state.diff].decoys);
+  const svcs = shuffle([correct].concat(others));
+  const w = fieldEl.clientWidth, h = fieldEl.clientHeight;
+  svcs.forEach((id, i) => {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const y = Math.round(h * 0.10 + i * (h * 0.12));
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'duck';
+    el.setAttribute('aria-label', 'Atirar no pato ' + ING[id].name);
+    el.innerHTML = '<span class="dEmoji">🦆</span><span class="dName">' + esc(ING[id].name) + '</span>';
+    el.style.transform = 'translate(' + (dir > 0 ? -140 : w + 30) + 'px,' + y + 'px)';
+    fieldEl.appendChild(el);
+    const d = {
+      id, el, y, dir, correct: id === correct, alive: true,
+      x: dir > 0 ? -140 : w + 30,
+      speed: (84 + state.round * 16) * (0.9 + Math.random() * 0.25) * DIFF[state.diff].speed * (a11y.calm ? .6 : 1),
+      phase: Math.random() * 6,
+      t0: performance.now() + i * 380,
+    };
+    el.addEventListener('click', () => shoot(d));
+    state.ducks.push(d);
+  });
+}
+
+function shoot(d){
+  if(!state.running || state.paused || state.answered || !d.alive) return;
+  state.shots--;
+  sfx.shot();
+  d.alive = false;
+  d.el.classList.add('hit');
+  setTimeout(() => d.el.remove(), 600);
+  if(d.correct){
+    winRound();
+  } else {
+    sfx.wrong();
+    msgEl.innerHTML = '❌ <b>' + esc(ING[d.id].name) + '</b>: ' + esc(ING[d.id].role) + '. Não é a resposta deste pedido.';
+    msgEl.className = 'msg bad';
+    if(state.shots <= 0) loseRound('Sem munição!');
+  }
+  updateHud();
+}
+
+function winRound(){
+  if(state.answered) return;
+  state.answered = true;
+  state.running = false;
+  const pts = 100 + state.round * 10 + state.shots * 25;
+  state.score += pts;
+  state.wins++;
+  updateHud();
+  stopDucks(true);
+  sfx.hit();
+  sfx.win();
+  dogFetch();
+  const q = state.question;
+  msgEl.innerHTML = '✅ <b>' + esc(ING[q.a].name) + '</b>! ' + esc(q.why) + ' <b>+' + pts + '</b> pontos';
+  msgEl.className = 'msg good';
+  showNext();
+}
+
+function loseRound(reason){
+  if(state.answered) return;
+  state.answered = true;
+  state.running = false;
+  updateHud();
+  stopDucks(true);
+  sfx.lose();
+  dogLaugh();
+  const q = state.question;
+  msgEl.innerHTML = '❌ ' + esc(reason) + ' Era <b>' + esc(ING[q.a].name) + '</b>: ' + esc(q.why);
+  msgEl.className = 'msg bad';
+  showNext();
+}
+
+function showNext(){
+  nextBtn.hidden = false;
+  nextBtn.textContent = state.round >= TOTAL_ROUNDS ? 'Ver resultado →' : 'Próxima rodada →';
+}
+
+function nextRound(){
+  sfx.ui();
+  if(state.round >= TOTAL_ROUNDS) endGame();
+  else startRound();
+}
+
+function endGame(){
+  state.running = false;
+  stopDucks(false);
+  const rank =
+    state.score >= 800 ? '🏅 Sniper do CLF-C02' :
+    state.score >= 600 ? '🥈 Atirador de nuvem' :
+    state.score >= 300 ? '🥉 Caçador júnior' :
+    '🎓 Mira de estagiário';
+  showOverlay(`
+    <div class="logoBig">🦆</div>
+    <h1>Fim da caçada!</h1>
+    <p class="sub">${esc(rank)}</p>
+    <div class="scoreRow">
+      <div><b>${state.score}</b><span>pontos</span></div>
+      <div><b>${state.wins}</b><span>rodadas ganhas</span></div>
+      <div><b>${TOTAL_ROUNDS}</b><span>rodadas</span></div>
+    </div>
+    <p class="sense">Dica: acertar cedo, com munição sobrando, vale mais pontos.</p>
+    <button class="btn" id="ovAgain">Jogar de novo ↻</button>
+  `);
+  document.getElementById('ovAgain').addEventListener('click', newGame);
+}
+
+/* ================= CACHORRO ================= */
+function dogFetch(){
+  sfx.bark();
+  dogEl.classList.add('fetch');
+  setTimeout(() => dogEl.classList.remove('fetch'), 900);
+}
+function dogLaugh(){
+  sfx.dogLaugh();
+  dogEl.classList.add('laugh');
+  bubbleEl.classList.add('show');
+  setTimeout(() => { dogEl.classList.remove('laugh'); bubbleEl.classList.remove('show'); }, 1400);
+}
+
+/* ================= OVERLAYS ================= */
+function showOverlay(html){
+  overlayEl.innerHTML = '<div class="modal">' + html + '</div>';
+  overlayEl.classList.add('open');
+  document.getElementById('app').inert = true;
+  const b = overlayEl.querySelector('.btn');
+  if(b) b.focus();
+}
+function hideOverlay(){
+  overlayEl.classList.remove('open');
+  overlayEl.innerHTML = '';
+  document.getElementById('app').inert = false;
+}
+function showStart(){
+  showOverlay(`
+    <div class="logoBig">🦆</div>
+    <h1>Nuvem Hunt</h1>
+    <p class="sub">Um Duck Hunt da nuvem: atire no serviço AWS que resolve o pedido</p>
+    ${RULES_HTML}
+    <div class="diffRow" role="radiogroup" aria-label="Dificuldade">
+      <button class="diffBtn" data-diff="facil" role="radio" aria-checked="false">Fácil</button>
+      <button class="diffBtn active" data-diff="medio" role="radio" aria-checked="true">Médio</button>
+      <button class="diffBtn" data-diff="dificil" role="radio" aria-checked="false">Difícil</button>
+    </div>
+    <p class="sense">🎧 Ative o som para ouvir os grasnados, os tiros e a risada do cachorro.</p>
+    <button class="btn" id="ovStart">Começar ▶</button>
+  `);
+  document.querySelectorAll('.diffBtn').forEach(b => {
+    b.addEventListener('click', () => {
+      state.diff = b.dataset.diff;
+      document.querySelectorAll('.diffBtn').forEach(x => {
+        const on = x === b;
+        x.classList.toggle('active', on);
+        x.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      sfx.ui();
+    });
+  });
+  document.getElementById('ovStart').addEventListener('click', () => { audioInit(); newGame(); });
+}
+function showHelp(){
+  const wasRunning = state.running;
+  if(wasRunning) state.paused = true;
+  showOverlay(`
+    <div class="logoBig">❓</div>
+    <h1>Como jogar</h1>
+    ${RULES_HTML}
+    <p class="sense">Cada erro gasta um tiro. O pato certo sempre está na tela — leia o pedido antes de atirar.</p>
+    <button class="btn" id="ovClose">Fechar</button>
+  `);
+  document.getElementById('ovClose').addEventListener('click', () => {
+    hideOverlay();
+    if(wasRunning) state.paused = false;
+    lastTs = 0;
+  });
+}
+
+/* ================= JOGO ================= */
+function newGame(){
+  audioInit();
+  if(state.musicOn) startMusic();
+  sfx.round();
+  state.maxShots = DIFF[state.diff].shots;
+  state.score = 0;
+  state.round = 0;
+  state.wins = 0;
+  state.shots = 3;
+  state.answered = false;
+  state.running = false;
+  state.paused = false;
+  state.pool = shuffle(HUNT_QUESTIONS.slice());
+  hideOverlay();
+  msgEl.textContent = 'Mire e clique no pato certo!';
+  msgEl.className = 'msg';
+  updateHud();
+  startRound();
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false, calm:false};
+try{ Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); }catch(e){}
+let a11yPaused = false;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  document.querySelectorAll('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try{ localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); }catch(e){}
+}
+function togglePause(){
+  if(!state.running || state.answered) return;
+  state.paused = !state.paused;
+  const b = document.getElementById('btnPause');
+  b.textContent = state.paused ? '▶️' : '⏸️';
+  b.setAttribute('aria-pressed', state.paused ? 'true' : 'false');
+  document.getElementById('pausedTag').hidden = !state.paused;
+}
+function openA11y(){
+  document.getElementById('a11yPanel').classList.add('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'true');
+  document.getElementById('app').inert = true;
+  if(state.running && !state.paused){ togglePause(); a11yPaused = true; }
+  document.getElementById('a11yClose').focus();
+}
+function closeA11y(){
+  document.getElementById('a11yPanel').classList.remove('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'false');
+  document.getElementById('app').inert = false;
+  if(a11yPaused){ togglePause(); a11yPaused = false; }
+  document.getElementById('btnA11y').focus();
+}
+
+/* ================= EVENTOS ================= */
+function bindUI(){
+  $('#btnHub').addEventListener('click', () => { sfx.ui(); goHub(); });
+  $('#btnSound').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    $('#btnSound').textContent = state.soundOn ? '🔊' : '🔇';
+    if(state.soundOn){
+      audioInit();
+      if(state.musicOn) startMusic();
+      sfx.quack();
+    } else {
+      stopMusic();
+    }
+  });
+  $('#btnMusic').addEventListener('click', () => {
+    state.musicOn = !state.musicOn;
+    const b = $('#btnMusic');
+    b.classList.toggle('off', !state.musicOn);
+    b.title = 'Trilha sonora: ' + (state.musicOn ? 'ligada' : 'desligada');
+    if(state.musicOn){ audioInit(); startMusic(); } else stopMusic();
+  });
+  $('#btnHelp').addEventListener('click', () => { sfx.ui(); showHelp(); });
+  $('#btnA11y').addEventListener('click', openA11y);
+  $('#a11yClose').addEventListener('click', closeA11y);
+  document.querySelectorAll('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+  document.getElementById('a11yPanel').addEventListener('keydown', e => { if(e.key === 'Escape') closeA11y(); });
+  $('#btnPause').addEventListener('click', togglePause);
+  window.addEventListener('keydown', e => {
+    if(e.key !== ' ' && e.key !== 'Escape') return;
+    const t = document.activeElement;
+    if(t && /BUTTON|INPUT|A|TEXTAREA|SELECT/.test(t.tagName)) return;
+    e.preventDefault();
+    togglePause();
+  });
+  overlayEl.addEventListener('keydown', e => {
+    if(e.key !== 'Tab') return;
+    const f = overlayEl.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])');
+    if(!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  });
+  nextBtn.addEventListener('click', nextRound);
+}
+
+/* ================= INIT ================= */
+function init(){
+  bindUI();
+  applyA11y();
+  updateHud();
+  showStart();
+}
+init();
+
+})();
+</script>
+</body>
+</html>

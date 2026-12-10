@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Fashion · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --aws:#ff9900; --gold:#ffd166; --pink:#ff6bcb; --mint:#59e0c0;
+    --bg0:#0b0716; --bg1:#171030;
+    --panel:#1a1233; --panel2:#241847;
+    --line:#3d2b66; --ink:#f6efff; --muted:#b9a8d6;
+    --cream:#fff6e6; --inkDark:#1d2433;
+    --good:#35d07f; --bad:#ff5d73;
+    --compute:#ff9900; --storage:#8bc34a; --database:#4aa8ff; --network:#a78bfa;
+    --security:#ff6b81; --management:#7dd3fc; --integration:#f472b6;
+  }
+  html,body{height:100%}
+  body{
+    margin:0; min-height:100vh; overflow:hidden; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 600px at 12% -10%, rgba(255,107,203,.16), transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, rgba(89,224,192,.12), transparent 60%),
+      linear-gradient(180deg,var(--bg1),var(--bg0));
+  }
+  #app{
+    height:100vh; max-width:1440px; margin:0 auto; padding:10px 16px 12px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  /* ---------- topbar ---------- */
+  .topbar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:44px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.3px; white-space:nowrap}
+  .brand small{
+    font-size:10px; font-weight:800; letter-spacing:.14em; color:#1b1200;
+    background:var(--aws); border-radius:99px; padding:3px 8px; margin-left:6px; vertical-align:2px;
+  }
+  .stats{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .stat{
+    display:flex; align-items:center; gap:6px; font-size:14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:99px; padding:4px 12px;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat b{color:var(--gold); font-size:15px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer;
+    display:grid; place-items:center; transition:.15s;
+  }
+  .iconbtn:hover{border-color:var(--pink); transform:translateY(-1px)}
+  .iconbtn.off{opacity:.4}
+  /* ---------- tema ---------- */
+  .themeBar{
+    display:flex; align-items:center; gap:12px; padding:9px 16px; min-height:58px; flex-wrap:wrap;
+    background:linear-gradient(120deg,#fff8ec,#ffe9f7); color:var(--inkDark);
+    border-radius:14px; border:3px dashed var(--pink); box-shadow:0 8px 20px rgba(0,0,0,.3);
+  }
+  .themeBar .tlbl{
+    flex:none; font-size:10px; font-weight:900; letter-spacing:.12em; text-transform:uppercase;
+    color:#7a1a56; background:#ffd6ef; border-radius:99px; padding:4px 9px;
+  }
+  .themeBar p{margin:0; font-size:16px; font-weight:900; line-height:1.2}
+  .themeBar .tDesc{font-size:12px; color:#6d5a36; flex-basis:100%; line-height:1.3}
+  .themeBar .round{margin-left:auto; font-size:11px; font-weight:900; color:#7a1a56; background:#fff; border:1px solid #e8b8d6; border-radius:99px; padding:3px 9px}
+  /* ---------- arena ---------- */
+  .arena{flex:1; min-height:0; display:flex; gap:12px}
+  .mirror{
+    flex:0 0 320px; display:flex; flex-direction:column; min-height:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));
+    border:1px solid var(--line); border-radius:16px; padding:10px;
+  }
+  .mirrorTitle{font-size:10px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); text-align:center; margin:0 0 2px}
+  .doll{position:relative; height:176px; display:grid; place-items:center; flex:none}
+  .penguin{font-size:84px; line-height:1; filter:drop-shadow(0 10px 16px rgba(0,0,0,.45)); animation:dollIn .4s ease}
+  @keyframes dollIn{from{transform:scale(.85); opacity:0} to{transform:none; opacity:1}}
+  .sticker{
+    position:absolute; display:flex; align-items:center; gap:5px; padding:3px 9px 3px 5px;
+    border-radius:99px; font-size:17px; background:var(--panel2); border:2px dashed var(--line);
+    color:var(--muted); transition:.15s; white-space:nowrap; max-width:46%;
+  }
+  .sticker .stIco{font-size:17px; line-height:1}
+  .sticker .stLabel{font-size:9.5px; font-weight:900; letter-spacing:.02em; overflow:hidden; text-overflow:ellipsis}
+  .sticker.on{border-style:solid; border-color:var(--c,var(--pink)); background:#2a1640; color:var(--ink); box-shadow:0 0 0 3px rgba(255,107,203,.16)}
+  .sticker.on .stIco{animation:popIn .3s ease}
+  @keyframes popIn{0%{transform:scale(.5)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+  .sticker.sel{outline:3px solid rgba(255,153,0,.6); outline-offset:1px}
+  .st0{top:0; left:50%; transform:translateX(-50%)}
+  .st1{top:66px; right:0}
+  .st2{bottom:0; left:50%; transform:translateX(-50%)}
+  .st3{top:66px; left:0}
+  .lookName{margin:4px 0 0; text-align:center; font-size:10.5px; font-weight:800; color:var(--muted); min-height:14px}
+  .mirror.complete{border-color:var(--pink); box-shadow:0 0 0 3px rgba(255,107,203,.18), 0 0 30px rgba(255,107,203,.18)}
+  .slots{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px}
+  .slot{
+    display:flex; flex-direction:column; gap:2px; min-height:60px; padding:7px 9px; text-align:left;
+    border-radius:11px; border:2px dashed var(--line); background:rgba(255,255,255,.02);
+    color:var(--muted); font-family:inherit; cursor:pointer; transition:.15s; min-width:0;
+  }
+  .slot:hover{border-color:var(--pink)}
+  .slot.sel{border-color:var(--pink); box-shadow:0 0 0 3px rgba(255,107,203,.18)}
+  .slot.filled{border-style:solid; border-color:var(--c,var(--pink)); background:var(--panel2); color:var(--ink)}
+  .slot .sNome{font-size:10px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--gold)}
+  .slot .sPerg{font-size:10px; color:var(--muted); line-height:1.2}
+  .slot .sPick{margin-top:auto; display:flex; align-items:center; gap:5px; font-size:12px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .slot .sPick .ico{font-size:16px}
+  /* ---------- guarda-roupa ---------- */
+  .wardrobe{flex:1; min-width:0; display:flex; flex-direction:column; min-height:0}
+  .phead{display:flex; align-items:center; gap:12px; margin-bottom:6px}
+  .phead h2{margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800}
+  .phead .count{margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .cards{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; overflow:auto; align-content:start}
+  .ing{
+    position:relative; display:flex; align-items:center; gap:8px; min-height:52px; min-width:0;
+    padding:6px 10px 6px 8px; border-radius:12px; border:1px solid var(--line);
+    border-top:3px solid var(--c); cursor:pointer; text-align:left; color:var(--ink);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    font-family:inherit; transition:.15s;
+  }
+  .ing:hover{transform:translateY(-2px); border-color:var(--c); box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .ing .ico{font-size:20px; line-height:1; flex:none}
+  .ing .meta{display:flex; flex-direction:column; min-width:0}
+  .ing .meta b{font-size:12.5px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ing .meta small{font-size:9.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ing.on{border-color:var(--pink); box-shadow:0 0 0 2px rgba(255,107,203,.28) inset}
+  .ing.on::after{content:'✓'; position:absolute; top:3px; right:6px; font-size:11px; font-weight:900; color:#1b0716; background:var(--pink); border-radius:50%; width:15px; height:15px; display:grid; place-items:center}
+  /* ---------- rodapé ---------- */
+  .bottom{display:flex; align-items:center; gap:10px; min-height:44px}
+  .msg{
+    flex:1; font-size:13px; line-height:1.35; padding:8px 14px; border-radius:10px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--ink);
+  }
+  .msg b{color:var(--gold)}
+  .btn{
+    background:linear-gradient(180deg,#ff9ad9,#ff5bb8); color:#2a0018; border:0; border-radius:12px;
+    padding:11px 22px; font-weight:900; font-size:14px; cursor:pointer; font-family:inherit;
+    box-shadow:0 5px 0 #a3226f; transition:.1s; white-space:nowrap;
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 3px 0 #a3226f}
+  .btn:disabled{opacity:.4; cursor:not-allowed}
+  .btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--line); box-shadow:none}
+  .btn:focus-visible{outline:3px solid #fff; outline-offset:3px}
+  /* ---------- overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    padding:18px; background:rgba(6,3,14,.82); backdrop-filter:blur(4px);
+  }
+  .overlay.open{display:flex}
+  .modal{
+    width:100%; max-width:720px; max-height:92vh; overflow:auto; text-align:center;
+    background:linear-gradient(180deg,#241847,#150e2b); border:1px solid var(--line);
+    border-radius:20px; padding:24px 28px; box-shadow:0 30px 80px rgba(0,0,0,.6);
+    animation:modalIn .25s ease;
+  }
+  @keyframes modalIn{from{opacity:0; transform:translateY(12px) scale(.98)} to{opacity:1; transform:none}}
+  .modal h1{margin:6px 0 4px; font-size:28px}
+  .modal .sub{margin:0; color:var(--muted); font-size:14px}
+  .logoBig{font-size:46px; line-height:1}
+  .rules{
+    text-align:left; margin:14px auto 16px; max-width:560px; padding:0; list-style:none;
+    display:flex; flex-direction:column; gap:8px; font-size:14px; color:#d9cdef; line-height:1.35;
+  }
+  .sense{color:var(--muted); font-size:12.5px; margin:12px 0 16px}
+  /* resultado */
+  .resHead{display:flex; align-items:center; gap:20px; text-align:left; margin:6px 0 14px}
+  .dial{
+    --p:0; --dialc:var(--good);
+    width:118px; height:118px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:conic-gradient(var(--dialc) calc(var(--p) * 1%), rgba(255,255,255,.08) 0);
+  }
+  .dial>div{width:92px; height:92px; border-radius:50%; background:#150e2b; display:grid; place-items:center; align-content:center; line-height:1}
+  .dial b{font-size:27px; color:var(--dialc); font-variant-numeric:tabular-nums}
+  .dial span{font-size:8.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:4px}
+  .resHead h2{margin:0 0 4px; font-size:24px}
+  .resHead p{margin:0; color:var(--muted); font-size:13px; line-height:1.4}
+  .judges{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0 4px}
+  .judge{
+    background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:12px;
+    padding:10px; text-align:left; display:flex; flex-direction:column; gap:4px;
+  }
+  .judge .jTop{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900}
+  .judge .jEmoji{font-size:20px}
+  .judge .stars{color:var(--gold); font-size:14px; letter-spacing:1px}
+  .judge p{margin:0; font-size:11.5px; color:#d3c6ea; line-height:1.3; font-style:italic}
+  .judge small{font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+  .secTitle{margin:16px 0 8px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800; text-align:left}
+  .fb{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; text-align:left}
+  .fb li{
+    display:flex; gap:9px; align-items:flex-start; padding:8px 11px; border-radius:10px;
+    background:rgba(255,255,255,.03); border-left:4px solid var(--line); font-size:12.5px; line-height:1.35;
+  }
+  .fb li .sico{font-size:15px; flex:none; line-height:1.2}
+  .fb li .sname{font-weight:900}
+  .fb li .tag{font-size:9px; text-transform:uppercase; letter-spacing:.08em; border-radius:99px; padding:1px 6px; background:rgba(255,255,255,.08); color:var(--muted); white-space:nowrap}
+  .fb li .why{color:#c9bde0; display:block; margin-top:2px}
+  .fb li.ok{border-left-color:var(--good)}
+  .fb li.ok .sico{color:var(--good)}
+  .fb li.mid{border-left-color:var(--gold)}
+  .fb li.mid .sico{color:var(--gold)}
+  .fb li.bad{border-left-color:var(--bad)}
+  .fb li.bad .sico{color:var(--bad)}
+  .refBox{
+    margin:14px 0 16px; padding:10px 12px; border-radius:10px; text-align:left;
+    background:rgba(255,107,203,.08); border:1px solid rgba(255,107,203,.3); font-size:12.5px;
+  }
+  .refBox b{color:var(--pink)}
+  /* desfile */
+  .runwayModal{max-width:760px; background:transparent; border:0; box-shadow:none}
+  .runwayStage{
+    position:relative; height:300px; border-radius:18px; overflow:hidden;
+    background:radial-gradient(600px 300px at 50% 0%, rgba(255,107,203,.3), transparent 70%), linear-gradient(180deg,#2a1050,#0c0718);
+    border:1px solid var(--line);
+  }
+  .spot{position:absolute; top:-40px; width:0; height:0; border-left:90px solid transparent; border-right:90px solid transparent; border-bottom:340px solid rgba(255,255,255,.06); transform-origin:top center; animation:sway 3s ease-in-out infinite alternate}
+  .spot.s1{left:6%} .spot.s2{right:6%; animation-delay:.5s}
+  @keyframes sway{to{transform:rotate(12deg)}}
+  .strip{
+    position:absolute; left:0; right:0; bottom:0; height:120px;
+    background:repeating-linear-gradient(90deg,#ff6bcb 0 40px,#2a1050 40px 80px);
+    transform:perspective(300px) rotateX(50deg); transform-origin:bottom;
+    animation:strip 1.2s linear infinite;
+  }
+  @keyframes strip{to{background-position:80px 0}}
+  .model{position:absolute; left:50%; bottom:78px; transform:translateX(-50%); font-size:82px; animation:walk 2.6s ease-in-out}
+  @keyframes walk{0%{left:12%; transform:translateX(-50%) rotate(-4deg)}50%{transform:translateX(-50%) rotate(4deg) scale(1.05)}100%{left:88%; transform:translateX(-50%) rotate(-2deg)}}
+  .runwayStage p{position:absolute; bottom:10px; left:0; right:0; margin:0; text-align:center; font-weight:900; letter-spacing:.1em; text-transform:uppercase; font-size:11px; color:#ffd6ef}
+  .judgesRow{display:flex; justify-content:center; gap:14px; margin-top:12px; font-size:26px}
+  /* ---------- acessibilidade ---------- */
+  .skip{position:fixed; left:12px; top:-64px; z-index:300; background:var(--gold); color:#1b1200; padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+  :focus-visible{outline:3px solid #fff; outline-offset:2px}
+  #app:focus{outline:none}
+  .a11y-contrast{--muted:#efe7f8; --line:#8d78b5; --panel:#000; --panel2:#0c0718; background:#000}
+  .a11y-big .msg,.a11y-big .slot .sPerg,.a11y-big .ing .meta b,.a11y-big .rules,.a11y-big .fb li,.a11y-big .themeBar p,.a11y-big .judge p{font-size:1.2em !important}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+  @media (prefers-contrast: more){:root{--muted:#efe7f8; --line:#8d78b5}}
+  @media (forced-colors: active){.btn,.iconbtn,.ing,.slot{border:1px solid ButtonText}}
+  .a11yPanel{position:fixed; inset:0; z-index:250; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.72)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:400px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.6); text-align:left}
+  .a11yBox h2{margin:0 0 12px; font-size:19px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--pink); flex:none}
+  .a11yNote{font-size:11.5px; color:var(--muted); margin:8px 0 0}
+  .a11yBox .btn{width:100%; margin-top:14px}
+  /* ---------- responsive ---------- */
+  @media (max-width:900px), (max-height:680px){
+    body{overflow:auto}
+    #app{height:auto; min-height:100vh}
+    .arena{flex-direction:column}
+    .mirror{flex:none}
+    .cards{grid-template-columns:repeat(4,1fr); overflow:visible}
+  }
+  @media (max-width:620px){
+    #app{padding:8px 8px 10px; gap:6px}
+    .brand{font-size:15px}
+    .brand small{display:none}
+    .stat{padding:3px 8px; font-size:12px; gap:4px}
+    .stat b{font-size:12px}
+    .iconbtn{width:28px; height:28px; border-radius:8px; font-size:14px}
+    .themeBar{padding:7px 10px; gap:8px; min-height:48px; border-width:2px}
+    .themeBar .tlbl{font-size:8.5px; padding:3px 7px}
+    .themeBar p{font-size:13px}
+    .themeBar .tDesc{font-size:10.5px}
+    .cards{grid-template-columns:repeat(3,1fr); gap:6px}
+    .ing{min-height:46px; padding:5px 6px; gap:5px}
+    .ing .ico{font-size:16px}
+    .ing .meta b{font-size:10.5px}
+    .ing .meta small{font-size:8.5px}
+    .mirror{padding:8px}
+    .doll{height:150px}
+    .penguin{font-size:70px}
+    .judges{grid-template-columns:1fr}
+    .resHead{flex-direction:column; text-align:center; align-items:center}
+    .dial{width:100px; height:100px}
+    .dial>div{width:78px; height:78px}
+    .dial b{font-size:23px}
+    .msg{font-size:11.5px; padding:6px 9px}
+    .btn{padding:9px 14px; font-size:12.5px}
+    .modal{padding:18px 14px}
+    .modal h1{font-size:22px}
+    .rules{font-size:12.5px; gap:6px}
+    .logoBig{font-size:34px}
+    .a11yBox{padding:16px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Pular para o jogo</a>
+<div id="app" tabindex="-1">
+  <header class="topbar">
+    <div class="brand">👗 Nuvem Fashion <small>CLF-C02</small></div>
+    <div class="stats">
+      <div class="stat" title="Rodada">🎭 <b id="hudRound">1/3</b></div>
+      <div class="stat" title="Pontos">⭐ <b id="hudScore">0</b></div>
+      <button class="iconbtn" id="btnHub" title="Voltar ao hub de jogos">🏠</button>
+      <button class="iconbtn" id="btnSound" title="Liga/desliga o som">🔊</button>
+      <button class="iconbtn" id="btnMusic" title="Trilha sonora: ligada">🎵</button>
+      <button class="iconbtn" id="btnHelp" title="Como jogar">❓</button>
+      <button class="iconbtn" id="btnA11y" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+    </div>
+  </header>
+
+  <div class="themeBar">
+    <span class="tlbl">🎭 Tema da rodada</span>
+    <p id="themeName">—</p>
+    <span class="round" id="themeRound">Rodada 1/3</span>
+    <span class="tDesc" id="themeDesc">—</span>
+  </div>
+
+  <div class="arena">
+    <section class="mirror" aria-label="Seu look">
+      <p class="mirrorTitle">✨ Espelho ✨</p>
+      <div class="doll" id="doll">
+        <span class="penguin" aria-hidden="true">🐧</span>
+        <span class="sticker st0" id="st0" aria-hidden="true"></span>
+        <span class="sticker st1" id="st1" aria-hidden="true"></span>
+        <span class="sticker st2" id="st2" aria-hidden="true"></span>
+        <span class="sticker st3" id="st3" aria-hidden="true"></span>
+      </div>
+      <p class="lookName" id="lookName">Escolha as 4 peças</p>
+      <div class="slots" id="slots"></div>
+    </section>
+
+    <section class="wardrobe" aria-label="Guarda-roupa de serviços AWS">
+      <div class="phead">
+        <h2>Guarda-roupa AWS</h2>
+        <span class="count" id="pickInfo">0/4 peças</span>
+      </div>
+      <div class="cards" id="palette"></div>
+    </section>
+  </div>
+
+  <div class="bottom">
+    <div class="msg" id="msg" role="status" aria-live="polite">Escolha uma peça e monte seu look com serviços AWS.</div>
+    <button class="btn ghost" id="btnClear">Limpar look</button>
+    <button class="btn" id="btnRun" disabled>Desfilar ✨</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Janela do jogo"></div>
+
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btn" id="a11yClose">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= DADOS AWS ================= */
+const CATS = {
+  compute:{label:'Computação', css:'--compute'},
+  storage:{label:'Armazenamento', css:'--storage'},
+  database:{label:'Banco de dados', css:'--database'},
+  network:{label:'Rede', css:'--network'},
+  security:{label:'Segurança', css:'--security'},
+  management:{label:'Gerenciamento', css:'--management'},
+  integration:{label:'Integração', css:'--integration'},
+};
+
+const ING = {
+  ec2:{name:'EC2', icon:'🖥️', cat:'compute', role:'servidor virtual com controle total do sistema operacional'},
+  lambda:{name:'Lambda', icon:'⚡', cat:'compute', role:'executa código por evento sem servidor para administrar'},
+  s3:{name:'S3', icon:'📦', cat:'storage', role:'armazenamento de objetos durável e escalável'},
+  ebs:{name:'EBS', icon:'💾', cat:'storage', role:'disco em bloco ligado a uma instância EC2'},
+  efs:{name:'EFS', icon:'🗂️', cat:'storage', role:'sistema de arquivos compartilhado entre instâncias Linux'},
+  rds:{name:'RDS', icon:'🗄️', cat:'database', role:'banco relacional gerenciado (MySQL, PostgreSQL...)'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', cat:'database', role:'banco NoSQL chave-valor de baixa latência'},
+  cloudfront:{name:'CloudFront', icon:'🌐', cat:'network', role:'CDN com cache na borda, perto do usuário'},
+  route53:{name:'Route 53', icon:'🧭', cat:'network', role:'DNS gerenciado e registro de domínios'},
+  vpc:{name:'VPC', icon:'🕸️', cat:'network', role:'rede virtual isolada com sub-redes'},
+  elb:{name:'ELB', icon:'⚖️', cat:'network', role:'distribui tráfego entre vários alvos'},
+  apigw:{name:'API Gateway', icon:'🚪', cat:'network', role:'porta de entrada gerenciada para APIs HTTP'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', cat:'management', role:'ajusta a capacidade conforme a demanda'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', cat:'management', role:'métricas, logs e alarmes'},
+  sqs:{name:'SQS', icon:'📬', cat:'integration', role:'fila de mensagens para desacoplar'},
+  sns:{name:'SNS', icon:'📣', cat:'integration', role:'notificações pub/sub para vários assinantes'},
+  iam:{name:'IAM', icon:'🔐', cat:'security', role:'usuários, papéis e permissões'},
+  kms:{name:'KMS', icon:'🔑', cat:'security', role:'gerencia chaves de criptografia'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', cat:'management', role:'registra chamadas de API e ações de usuários'},
+  waf:{name:'WAF', icon:'🛡️', cat:'security', role:'filtra requisições HTTP maliciosas'},
+  shield:{name:'Shield', icon:'🚧', cat:'security', role:'proteção gerenciada contra ataques DDoS'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', cat:'security', role:'guarda e rotaciona senhas e chaves'},
+  athena:{name:'Athena', icon:'🔎', cat:'database', role:'consulta dados no S3 com SQL, sem servidor'},
+  kinesis:{name:'Kinesis', icon:'🌊', cat:'integration', role:'processa fluxos de dados em tempo real'},
+};
+
+/* ================= PEÇAS ================= */
+const SLOTS = [
+  {id:'topo', nome:'Topo', emoji:'👕', sugere:['compute'], catNome:'Computação'},
+  {id:'bolsa', nome:'Bolsa', emoji:'👜', sugere:['database','storage','integration'], catNome:'Dados e integração'},
+  {id:'tenis', nome:'Tênis', emoji:'👟', sugere:['network'], catNome:'Rede'},
+  {id:'oculos', nome:'Óculos', emoji:'🕶️', sugere:['security','management'], catNome:'Segurança e operação'},
+];
+
+const THEMES = [
+  {id:'serverless', nome:'Serverless', desc:'Um look leve: sem servidor, escala sozinho e paga por uso.',
+   fav:['lambda','apigw','dynamodb','sqs','sns','s3'], evitar:['ec2','ebs'],
+   dica:'Se a peça grita “sem gerenciar servidor”, é sucesso na passarela.'},
+  {id:'seguranca', nome:'Segurança em primeiro lugar', desc:'Elegância com identidade, chaves e proteção na borda.',
+   fav:['iam','kms','secretsmanager','waf','shield','cloudtrail'], evitar:['efs','sqs'],
+   dica:'Identidade e criptografia são o pretinho básico da segurança.'},
+  {id:'dados', nome:'Dados & Analytics', desc:'O look precisa brilhar em armazenar, consultar e analisar.',
+   fav:['s3','athena','rds','dynamodb','kinesis','cloudwatch'], evitar:['route53','cloudfront'],
+   dica:'Onde os dados moram, consultam e contam histórias.'},
+  {id:'rede', nome:'Rede global', desc:'Entrega rápida, DNS afiado e tráfego bem distribuído.',
+   fav:['cloudfront','route53','vpc','elb','apigw'], evitar:['rds','dynamodb'],
+   dica:'Se o pedido fala em latência no mundo todo, pense borda.'},
+  {id:'economia', nome:'FinOps · custo baixo', desc:'Brilhe gastando pouco: pague por uso e escale com cabeça.',
+   fav:['s3','lambda','dynamodb','sqs','cloudwatch','autoscaling'], evitar:['rds','ec2'],
+   dica:'Cobrança por uso é o acessório que nunca sai de moda.'},
+  {id:'alta', nome:'Alta disponibilidade', desc:'Nada pode cair: redundância, balanceamento e failover.',
+   fav:['rds','elb','autoscaling','route53','cloudfront','vpc'], evitar:['ebs','efs'],
+   dica:'Multi-AZ, health check e failover são o salto alto do look.'},
+  {id:'estatico', nome:'Site estático', desc:'Um look minimalista que entrega conteúdo rápido e barato.',
+   fav:['s3','cloudfront','route53','iam'], evitar:['ec2','rds'],
+   dica:'Objetos + borda + DNS: simples e impecável.'},
+  {id:'filas', nome:'Filas & eventos', desc:'Desacople, notifique e processe sem perder nada.',
+   fav:['sqs','sns','lambda','kinesis','cloudwatch'], evitar:['rds','cloudfront'],
+   dica:'Fila não é notificação, e notificação não é fila.'},
+];
+
+const JUDGES = [
+  {emoji:'🦉', nome:'Coruja Arquiteta', criterio:'aderência ao tema'},
+  {emoji:'🐸', nome:'Sapo DevOps', criterio:'coerência das peças'},
+  {emoji:'🦄', nome:'Unicórnio Startup', criterio:'ousadia do look'},
+];
+
+/* ================= ESTADO ================= */
+const TOTAL_ROUNDS = 3;
+const state = {
+  round:0, total:0, scores:[], theme:null,
+  picks:[null, null, null, null], selected:0,
+  pool:[], soundOn:true, musicOn:true,
+};
+
+/* ================= DOM ================= */
+const $ = (sel) => document.querySelector(sel);
+const overlayEl = $('#overlay');
+const msgEl = $('#msg');
+const slotsEl = $('#slots');
+const paletteEl = $('#palette');
+const pickInfo = $('#pickInfo');
+const runBtn = $('#btnRun');
+const hudRound = $('#hudRound');
+const hudScore = $('#hudScore');
+
+/* ================= ÁUDIO ================= */
+let audioCtx = null;
+function audioInit(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function toneAt(freq, dur, type, vol, at){
+  if(!state.soundOn || !audioCtx) return;
+  try{
+    const t0 = Math.max(audioCtx.currentTime, at);
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }catch(e){}
+}
+function tone(freq, dur, type, vol, delay){
+  if(!audioCtx) return;
+  toneAt(freq, dur, type, vol, audioCtx.currentTime + (delay || 0));
+}
+function applause(){
+  if(!state.soundOn || !audioCtx) return;
+  try{
+    const dur = 1.1;
+    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i = 0; i < data.length; i++){
+      const env = Math.pow(1 - i / data.length, 1.4);
+      data[i] = (Math.random() * 2 - 1) * env * .5;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const f = audioCtx.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = .8;
+    const g = audioCtx.createGain();
+    g.gain.value = .5;
+    src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+    src.start();
+  }catch(e){}
+}
+const sfx = {
+  click(){ tone(620, .05, 'square', .02); },
+  equip(){ tone(740, .07, 'triangle', .035); tone(988, .09, 'triangle', .03, .06); },
+  remove(){ tone(330, .08, 'sine', .03); },
+  drum(){ [180, 160, 140, 120, 100, 90].forEach((f, i) => tone(f, .08, 'square', .03, i * .08)); },
+  judge(n){ tone(523 + n * 120, .12, 'triangle', .04); },
+  good(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, .18, 'triangle', .05, i * .07)); },
+  mid(){ tone(523.25, .16, 'sine', .05); tone(659.25, .18, 'sine', .04, .12); },
+  bad(){ tone(150, .28, 'sawtooth', .05); tone(110, .32, 'sawtooth', .04, .09); },
+  win(){ [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .18, 'triangle', .05, i * .09)); },
+};
+
+/* ================= TRILHA SONORA ================= */
+const MUSIC = { playing:false, timer:null, step:0, next:0 };
+const BPM = 118;
+const STEP = 60 / BPM / 2;
+const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const LEAD = [
+  72, 0, 76, 0, 79, 0, 76, 0, 81, 0, 79, 0, 76, 0, 74, 0,
+  72, 0, 76, 0, 79, 0, 84, 0, 83, 0, 79, 0, 76, 0, 74, 0,
+];
+const BASS = [48, 48, 45, 45, 41, 41, 43, 43];
+function scheduleMusic(){
+  if(!audioCtx) return;
+  if(!state.soundOn || !state.musicOn){ MUSIC.next = audioCtx.currentTime + .1; return; }
+  if(MUSIC.next < audioCtx.currentTime - .5) MUSIC.next = audioCtx.currentTime + .05;
+  while(MUSIC.next < audioCtx.currentTime + .25){
+    const i = MUSIC.step % 32;
+    const at = MUSIC.next;
+    if(LEAD[i]) toneAt(mtof(LEAD[i]), STEP * .85, 'square', .013, at);
+    if(i % 4 === 0) toneAt(mtof(BASS[(i / 4) % 8]), STEP * 3.2, 'triangle', .023, at);
+    if(i % 2 === 1) toneAt(1400, .025, 'square', .005, at);
+    MUSIC.step++;
+    MUSIC.next += STEP;
+  }
+}
+function startMusic(){
+  if(MUSIC.playing || !audioCtx) return;
+  MUSIC.playing = true;
+  MUSIC.step = 0;
+  MUSIC.next = audioCtx.currentTime + .1;
+  MUSIC.timer = setInterval(scheduleMusic, 60);
+  scheduleMusic();
+}
+function stopMusic(){
+  if(MUSIC.timer) clearInterval(MUSIC.timer);
+  MUSIC.timer = null;
+  MUSIC.playing = false;
+}
+
+/* ================= HELPERS ================= */
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function svcName(id){ return ING[id] ? ING[id].name : id; }
+function setMsg(html, kind){
+  msgEl.innerHTML = html;
+  msgEl.className = 'msg' + (kind ? ' ' + kind : '');
+}
+function goHub(){
+  if(window.parent && window.parent !== window){
+    try{ window.parent.postMessage({type:'nuvem:hub'}, '*'); return; }catch(e){}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= RENDER ================= */
+function renderTheme(){
+  const t = state.theme;
+  $('#themeName').textContent = t.nome;
+  $('#themeDesc').textContent = t.desc;
+  $('#themeRound').textContent = 'Rodada ' + (state.round + 1) + '/' + TOTAL_ROUNDS;
+  hudRound.textContent = (state.round + 1) + '/' + TOTAL_ROUNDS;
+  hudScore.textContent = state.total;
+}
+function renderSlots(){
+  slotsEl.innerHTML = SLOTS.map((L, i) => {
+    const pick = state.picks[i];
+    const sel = i === state.selected;
+    const cls = 'slot' + (sel ? ' sel' : '') + (pick ? ' filled' : '');
+    const style = pick ? ' style="--c:var(' + CATS[ING[pick].cat].css + ')"' : '';
+    const conteudo = pick
+      ? '<span class="sPick"><span class="ico">' + ING[pick].icon + '</span>' + esc(ING[pick].name) + '</span>'
+      : '<span class="sPick"><span class="ico">' + L.emoji + '</span><span style="opacity:.7">+ escolher</span></span>';
+    return '<button type="button" class="' + cls + '" data-i="' + i + '"' + style + ' aria-pressed="' + sel + '">' +
+      '<span class="sNome">' + esc(L.nome) + '</span>' +
+      '<span class="sPerg">pedia ' + esc(L.catNome) + '</span>' +
+      conteudo + '</button>';
+  }).join('');
+  slotsEl.querySelectorAll('.slot').forEach(b => b.addEventListener('click', () => {
+    state.selected = Number(b.dataset.i);
+    sfx.click();
+    renderSlots();
+    renderPalette();
+    renderDoll();
+  }));
+  const n = state.picks.filter(Boolean).length;
+  pickInfo.textContent = n + '/4 peças';
+  runBtn.disabled = n < 4;
+}
+function renderDoll(){
+  state.picks.forEach((id, i) => {
+    const el = document.getElementById('st' + i);
+    const filled = !!id;
+    el.innerHTML = filled
+      ? '<span class="stIco">' + ING[id].icon + '</span><span class="stLabel">' + esc(ING[id].name) + '</span>'
+      : '<span class="stIco">' + SLOTS[i].emoji + '</span><span class="stLabel">' + SLOTS[i].nome + '</span>';
+    el.style.setProperty('--c', filled ? 'var(' + CATS[ING[id].cat].css + ')' : 'var(--line)');
+    el.classList.toggle('on', filled);
+    el.classList.toggle('sel', i === state.selected);
+  });
+  const nomes = state.picks.filter(Boolean).map(svcName);
+  document.getElementById('lookName').textContent = nomes.length ? 'Look: ' + nomes.join(' · ') : 'Escolha as 4 peças';
+  document.querySelector('.mirror').classList.toggle('complete', nomes.length === 4);
+}
+function renderPalette(){
+  paletteEl.innerHTML = Object.keys(ING).map(id => {
+    const it = ING[id];
+    const on = state.picks.includes(id);
+    return '<button class="ing' + (on ? ' on' : '') + '" data-id="' + id + '" style="--c:var(' + CATS[it.cat].css + ')" title="' + esc(it.name) + ' · ' + esc(CATS[it.cat].label) + '">' +
+      '<span class="ico">' + it.icon + '</span>' +
+      '<span class="meta"><b>' + esc(it.name) + '</b><small>' + esc(CATS[it.cat].label) + '</small></span>' +
+      '</button>';
+  }).join('');
+  paletteEl.querySelectorAll('.ing').forEach(b => b.addEventListener('click', () => pickService(b.dataset.id)));
+}
+function pickService(id){
+  state.picks[state.selected] = id;
+  const nextEmpty = state.picks.findIndex(p => !p);
+  state.selected = nextEmpty >= 0 ? nextEmpty : state.selected;
+  sfx.equip();
+  renderSlots();
+  renderPalette();
+  renderDoll();
+}
+
+/* ================= DESFILE E NOTAS ================= */
+function stars(n){
+  return '★'.repeat(n) + '☆'.repeat(Math.max(0, 10 - n));
+}
+function avaliar(){
+  const t = state.theme;
+  let fav = 0, evit = 0, coeso = 0;
+  const cats = new Set();
+  const rows = SLOTS.map((L, i) => {
+    const id = state.picks[i];
+    const it = ING[id];
+    cats.add(it.cat);
+    const isFav = t.fav.includes(id);
+    const isEvit = t.evitar.includes(id);
+    const isCoeso = L.sugere.includes(it.cat);
+    if(isFav) fav++;
+    if(isEvit) evit++;
+    if(isCoeso) coeso++;
+    return {L, id, it, isFav, isEvit, isCoeso};
+  });
+  const aderencia = Math.max(0, Math.min(10, Math.round((fav - evit * .5) / 4 * 10)));
+  const coerencia = Math.round(coeso / 4 * 10);
+  const ousadia = Math.round((Math.max(1, cats.size) / 4) * 10);
+  const pct = Math.max(0, Math.round((aderencia + coerencia + ousadia) / 30 * 100));
+  return {rows, aderencia, coerencia, ousadia, pct};
+}
+function showResults(){
+  const r = avaliar();
+  state.scores.push(r.pct);
+  state.total += r.pct;
+  hudScore.textContent = state.total;
+  if(r.pct >= 70) sfx.good(); else if(r.pct >= 45) sfx.mid(); else sfx.bad();
+  const verdict =
+    r.pct >= 90 ? 'Ícone da passarela!' :
+    r.pct >= 70 ? 'Muito estiloso!' :
+    r.pct >= 50 ? 'Tem potencial...' :
+    r.pct >= 30 ? 'Precisa de um stylist' :
+    'Look ousado, mas confuso';
+  const dialColor = r.pct >= 70 ? 'var(--good)' : r.pct >= 45 ? 'var(--gold)' : 'var(--bad)';
+  const judgeQuotes = [
+    {n:r.aderencia, hi:'Esse look entendeu o tema de verdade!', mid:'Deu uma pincelada no tema, mas faltou foco.', lo:'O look não conversa com o tema da rodada.'},
+    {n:r.coerencia, hi:'Cada peça caiu no lugar certo. Impecável!', mid:'Algumas peças brigam com a proposta da gaveta.', lo:'As peças parecem escolhidas no escuro.'},
+    {n:r.ousadia, hi:'Arriscou e funcionou. Que mix de categorias!', mid:'Ousou em parte, mas repetiu demais.', lo:'O look ficou monocromático demais.'},
+  ];
+  const judgesHtml = JUDGES.map((j, i) => {
+    const q = judgeQuotes[i];
+    const quote = q.n >= 8 ? q.hi : q.n >= 5 ? q.mid : q.lo;
+    return '<div class="judge"><div class="jTop"><span class="jEmoji">' + j.emoji + '</span>' + j.nome + '</div>' +
+      '<div class="stars" aria-label="' + q.n + ' de 10">' + stars(q.n) + '</div>' +
+      '<p>“' + quote + '”</p><small>' + j.criterio + ' · ' + q.n + '/10</small></div>';
+  }).join('');
+  const rowsHtml = r.rows.map(x => {
+    const kind = x.isEvit ? 'bad' : (x.isFav && x.isCoeso) ? 'ok' : (x.isFav || x.isCoeso) ? 'mid' : 'bad';
+    const icon = kind === 'ok' ? '✅' : kind === 'mid' ? '➖' : '❌';
+    const tag = x.isEvit ? 'destoa do tema' : x.isFav ? 'combina com o tema' : x.isCoeso ? 'combina com a peça' : 'neutro';
+    let why = x.it.role.charAt(0).toUpperCase() + x.it.role.slice(1) + '.';
+    if(x.isFav) why += ' É uma peça forte para “' + state.theme.nome + '”.';
+    if(x.isEvit) why += ' Não é a estrela deste tema.';
+    if(x.isCoeso) why += ' Cai bem no ' + x.L.nome + '.';
+    else why += ' O ' + x.L.nome + ' pedia algo de ' + x.L.catNome + '.';
+    return '<li class="' + kind + '"><span class="sico">' + icon + '</span><div><span class="sname">' + x.L.nome + ': ' + esc(x.it.name) + '</span>' +
+      '<span class="tag">' + tag + '</span><span class="why">' + esc(why) + '</span></div></li>';
+  }).join('');
+  const refs = state.theme.fav.filter(id => ING[id]).map(id => ING[id].name).join(' · ');
+  const last = state.round >= TOTAL_ROUNDS - 1;
+  showOverlay(`
+    <div class="resHead">
+      <div class="dial" style="--p:${r.pct}; --dialc:${dialColor}"><div><b>${r.pct}%</b><span>estilo</span></div></div>
+      <div>
+        <h2>${verdict}</h2>
+        <p>Rodada ${state.round + 1} de ${TOTAL_ROUNDS} · tema <b>${esc(state.theme.nome)}</b>. O look foi julgado em tema, coerência e ousadia.</p>
+      </div>
+    </div>
+    <div class="judges">${judgesHtml}</div>
+    <div class="secTitle">Análise peça por peça</div>
+    <ul class="fb">${rowsHtml}</ul>
+    <div class="refBox"><b>Peças-chave do tema:</b> ${esc(refs)}<br><b>💡 Dica:</b> ${esc(state.theme.dica)}</div>
+    <button class="btn" id="ovNext">${last ? 'Ver resultado final 🏆' : 'Próximo tema →'}</button>
+  `);
+  document.getElementById('ovNext').addEventListener('click', nextRound);
+}
+function showRunway(){
+  sfx.drum();
+  showOverlay(`
+    <div class="runwayStage" aria-hidden="true">
+      <div class="spot s1"></div><div class="spot s2"></div>
+      <div class="strip"></div>
+      <div class="model">🐧</div>
+      <p>Desfilando na passarela...</p>
+    </div>
+    <div class="judgesRow" aria-hidden="true">🦉 🐸 🦄</div>
+  `);
+  overlayEl.querySelector('.modal').classList.add('runwayModal');
+  setTimeout(() => { applause(); }, 1400);
+  setTimeout(() => { showResults(); }, 2700);
+}
+
+/* ================= FLUXO ================= */
+function startRound(){
+  state.theme = state.pool[state.round];
+  state.picks = [null, null, null, null];
+  state.selected = 0;
+  renderTheme();
+  renderSlots();
+  renderPalette();
+  renderDoll();
+  setMsg('Tema <b>' + esc(state.theme.nome) + '</b>: monte o look escolhendo uma peça e um serviço.');
+  hideOverlay();
+  if(state.musicOn) startMusic();
+}
+function nextRound(){
+  state.round++;
+  if(state.round >= TOTAL_ROUNDS){ showFinal(); return; }
+  hideOverlay();
+  startRound();
+}
+function showFinal(){
+  stopMusic();
+  const media = Math.round(state.scores.reduce((a, b) => a + b, 0) / state.scores.length);
+  const title =
+    media >= 85 ? '👑 Ícone da passarela CLF-C02' :
+    media >= 65 ? '💅 Trendsetter da nuvem' :
+    media >= 45 ? '🧢 Estiloso em treino' :
+    '🩴 Chinelo com orgulho';
+  sfx.win();
+  showOverlay(`
+    <div class="logoBig">🏆</div>
+    <h1>Fim do desfile!</h1>
+    <p class="sub">${esc(title)}</p>
+    <div class="scoreRow" style="display:flex;gap:10px;justify-content:center;margin:16px 0">
+      <div style="background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:8px 14px"><b style="font-size:22px;color:var(--pink)">${media}%</b><div style="font-size:11px;color:var(--muted)">média</div></div>
+      <div style="background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:8px 14px"><b style="font-size:22px;color:var(--pink)">${state.total}</b><div style="font-size:11px;color:var(--muted)">pontos</div></div>
+    </div>
+    <p class="sense">Rodadas: ${state.scores.map(s => s + '%').join(' · ')}</p>
+    <button class="btn" id="ovAgain">Desfilar de novo ↻</button>
+  `);
+  document.getElementById('ovAgain').addEventListener('click', newGame);
+}
+function newGame(){
+  audioInit();
+  state.round = 0;
+  state.total = 0;
+  state.scores = [];
+  state.pool = shuffle(THEMES.slice());
+  startRound();
+}
+
+/* ================= OVERLAYS ================= */
+function showOverlay(html){
+  overlayEl.innerHTML = '<div class="modal">' + html + '</div>';
+  overlayEl.classList.add('open');
+  document.getElementById('app').inert = true;
+  const b = overlayEl.querySelector('.btn');
+  if(b) b.focus();
+}
+function hideOverlay(){
+  overlayEl.classList.remove('open');
+  overlayEl.innerHTML = '';
+  document.getElementById('app').inert = false;
+}
+const RULES = `
+  <ul class="rules">
+    <li>🎭 Cada rodada tem um <b>tema</b> (serverless, segurança, dados, rede, custo baixo...).</li>
+    <li>👗 Monte o look com <b>4 peças</b>: topo, bolsa, tênis e óculos. Clique na peça e depois no serviço AWS.</li>
+    <li>🦉 Três jurados avaliam <b>aderência ao tema</b>, <b>coerência das peças</b> e <b>ousadia</b>.</li>
+    <li>📊 No fim você vê a % de estilo, a análise peça por peça e as peças-chave do tema.</li>
+    <li>🌊 São 3 rodadas: sua média define o título final.</li>
+    <li>♿ O painel de acessibilidade ajusta contraste, texto e animações.</li>
+  </ul>`;
+function showStart(){
+  showOverlay(`
+    <div class="logoBig">👗</div>
+    <h1>Nuvem Fashion</h1>
+    <p class="sub">Um Dress to Impress da nuvem: tema da rodada, look com serviços AWS e notas dos jurados</p>
+    ${RULES}
+    <p class="sense">🎧 Ative o som para a trilha do desfile, os aplausos e as notas.</p>
+    <button class="btn" id="ovStart">Começar desfile ✨</button>
+  `);
+  document.getElementById('ovStart').addEventListener('click', () => { audioInit(); newGame(); });
+}
+function showHelp(){
+  showOverlay(`
+    <div class="logoBig">❓</div>
+    <h1>Como jogar</h1>
+    ${RULES}
+    <p class="sense">Dica: o look vence quando as peças combinam entre si e com o tema, sem repetir categoria demais.</p>
+    <button class="btn" id="ovClose">Fechar</button>
+  `);
+  document.getElementById('ovClose').addEventListener('click', hideOverlay);
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try{ Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); }catch(e){}
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  document.querySelectorAll('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try{ localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); }catch(e){}
+}
+function openA11y(){
+  document.getElementById('a11yPanel').classList.add('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'true');
+  document.getElementById('app').inert = true;
+  document.getElementById('a11yClose').focus();
+}
+function closeA11y(){
+  document.getElementById('a11yPanel').classList.remove('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'false');
+  document.getElementById('app').inert = false;
+  document.getElementById('btnA11y').focus();
+}
+
+/* ================= EVENTOS ================= */
+function bindUI(){
+  $('#btnHub').addEventListener('click', () => { sfx.click(); goHub(); });
+  $('#btnSound').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    $('#btnSound').textContent = state.soundOn ? '🔊' : '🔇';
+    if(state.soundOn){ audioInit(); if(state.musicOn) startMusic(); sfx.click(); }
+    else stopMusic();
+  });
+  $('#btnMusic').addEventListener('click', () => {
+    state.musicOn = !state.musicOn;
+    const b = $('#btnMusic');
+    b.classList.toggle('off', !state.musicOn);
+    b.title = 'Trilha sonora: ' + (state.musicOn ? 'ligada' : 'desligada');
+    if(state.musicOn){ audioInit(); startMusic(); } else stopMusic();
+  });
+  $('#btnHelp').addEventListener('click', showHelp);
+  $('#btnA11y').addEventListener('click', openA11y);
+  $('#a11yClose').addEventListener('click', closeA11y);
+  document.querySelectorAll('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+  document.getElementById('a11yPanel').addEventListener('keydown', e => { if(e.key === 'Escape') closeA11y(); });
+  $('#btnClear').addEventListener('click', () => {
+    state.picks = [null, null, null, null];
+    state.selected = 0;
+    sfx.remove();
+    renderSlots();
+    renderPalette();
+    renderDoll();
+  });
+  runBtn.addEventListener('click', () => {
+    if(state.picks.some(p => !p)) return;
+    sfx.click();
+    if(a11y.nomotion) showResults(); else showRunway();
+  });
+  overlayEl.addEventListener('keydown', e => {
+    if(e.key !== 'Tab') return;
+    const f = overlayEl.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])');
+    if(!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  });
+}
+
+/* ================= INIT ================= */
+function init(){
+  bindUI();
+  applyA11y();
+  $('#themeName').textContent = 'Aguardando o desfile...';
+  $('#themeDesc').textContent = 'Clique em “Começar desfile” para receber o primeiro tema.';
+  showStart();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
