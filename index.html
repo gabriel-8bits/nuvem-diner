@@ -3,954 +3,297 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nuvem Diner · CLF-C02</title>
+<title>Nuvem Games · CLF-C02</title>
 <style>
   *{box-sizing:border-box}
   :root{
-    --aws:#ff9900;
-    --bg0:#070d1a; --bg1:#0d1830;
-    --panel:#111e36; --panel2:#16264a;
-    --line:#25365e;
-    --ink:#eaf1ff; --muted:#93a4c8;
-    --good:#35d07f; --bad:#ff5d73; --gold:#ffd166;
-    --compute:#ff9900; --storage:#8bc34a; --database:#4aa8ff; --network:#a78bfa;
-    --security:#ff6b81; --management:#7dd3fc; --integration:#f472b6;
+    --aws:#ff9900; --gold:#ffd166;
+    --bg0:#061018; --bg1:#0b1a24;
+    --panel:#0f202b; --panel2:#152c3a;
+    --line:#24404f; --ink:#eaf4f8; --muted:#8fa8b8;
   }
   html,body{height:100%}
   body{
-    margin:0; min-height:100vh; overflow:hidden; color:var(--ink);
+    margin:0; overflow:hidden; color:var(--ink);
     font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
     background:
-      radial-gradient(1200px 600px at 15% -10%, rgba(255,153,0,.10), transparent 60%),
-      radial-gradient(900px 500px at 90% 0%, rgba(74,168,255,.10), transparent 60%),
+      radial-gradient(1100px 600px at 15% -10%, rgba(255,153,0,.12), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(53,208,127,.10), transparent 60%),
       linear-gradient(180deg,var(--bg1),var(--bg0));
+    display:flex; flex-direction:column;
   }
-  #app{
-    height:100vh; max-width:1480px; margin:0 auto; padding:10px 16px 12px;
-    display:flex; flex-direction:column; gap:10px;
-  }
-  /* ---------- topbar ---------- */
-  .topbar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:44px}
-  .brand{font-weight:900; font-size:20px; letter-spacing:.3px; white-space:nowrap}
+  .top{padding:12px 16px 0; display:flex; flex-direction:column; gap:10px; flex:none}
+  .brand{font-weight:900; font-size:21px; letter-spacing:.3px; display:flex; align-items:center; gap:8px}
   .brand small{
     font-size:10px; font-weight:800; letter-spacing:.14em; color:#1b1200;
-    background:var(--aws); border-radius:99px; padding:3px 8px; margin-left:6px; vertical-align:2px;
+    background:var(--aws); border-radius:99px; padding:3px 8px;
   }
-  .stats{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
-  .stat{
-    display:flex; align-items:center; gap:6px; font-size:14px;
-    background:var(--panel); border:1px solid var(--line); border-radius:99px; padding:4px 12px;
-    font-variant-numeric:tabular-nums;
-  }
-  .stat b{color:var(--gold); font-size:15px}
-  .combo{transition:.2s}
-  .combo.hot{box-shadow:0 0 0 2px rgba(255,153,0,.35); animation:pulse 1s infinite}
-  @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,153,0,.12)}}
-  .iconbtn{
-    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
-    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer;
-    display:grid; place-items:center; transition:.15s;
-  }
-  .iconbtn:hover{border-color:var(--aws); transform:translateY(-1px)}
-  .iconbtn.on{border-color:var(--aws); box-shadow:0 0 0 2px rgba(255,153,0,.25)}
-  /* ---------- floor ---------- */
-  .floor{flex:1; min-height:0; display:flex}
-  .tables{display:flex; gap:12px; flex:1; min-height:0}
-  .table{
-    flex:1; min-width:0; display:flex; flex-direction:column; padding:8px;
-    border:1px dashed var(--line); border-radius:16px; background:rgba(255,255,255,.02);
-  }
-  .empty{
-    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:6px; color:var(--muted); font-size:12px; opacity:.55;
-  }
-  .empty span{font-size:30px}
-  .cust{
-    position:relative; flex:1; min-height:0; display:flex; flex-direction:column; gap:8px;
-    padding:10px; border-radius:14px; border:3px solid transparent; cursor:pointer;
-    color:#1d2433; background:linear-gradient(180deg,#fff8ec,#ffefd4);
-    box-shadow:0 8px 20px rgba(0,0,0,.35); user-select:none;
-    transition:border-color .15s, box-shadow .15s, transform .15s;
-  }
-  .cust.selected{
-    border-color:var(--aws);
-    box-shadow:0 0 0 4px rgba(255,153,0,.22), 0 8px 20px rgba(0,0,0,.35);
-  }
-  .cust.dropHover{
-    border-color:var(--good);
-    box-shadow:0 0 0 5px rgba(53,208,127,.30), 0 8px 20px rgba(0,0,0,.35);
-    transform:translateY(-3px) scale(1.01);
-  }
-  .bubble{
-    flex:1; min-height:0; overflow:auto; background:#fff; border:1px solid #eadfc6;
-    border-radius:10px; padding:8px 10px; font-size:13.5px; line-height:1.35; font-weight:600;
-  }
-  .pat{height:8px; border-radius:99px; background:#e5d9c2; overflow:hidden; flex:none}
-  .pat i{display:block; height:100%; width:100%; background:var(--good); transition:width .1s linear, background .3s}
-  .who{display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; color:#4a3b22; flex:none}
-  .avatar{font-size:26px; line-height:1}
-  .cust.arrive{animation:arrive .45s cubic-bezier(.2,.9,.3,1.2)}
-  @keyframes arrive{from{opacity:0; transform:translateY(-14px) scale(.92)} to{opacity:1; transform:none}}
-  .cust.happy{animation:happyBounce .6s ease; border-color:var(--good); background:linear-gradient(180deg,#e9fff3,#c9ffe2)}
-  @keyframes happyBounce{0%{transform:none}30%{transform:translateY(-8px) scale(1.03)}60%{transform:translateY(2px)}100%{transform:none}}
-  .cust.angry{background:linear-gradient(180deg,#ffe3e6,#ffc2c9); border-color:var(--bad)}
-  .cust.angry .avatar{animation:shakeX .4s 2}
-  @keyframes shakeX{
-    10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
-    30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}
-  }
-  .cust.shake{animation:shakeX .45s}
-  #app.quake{animation:shakeX .35s}
-  .pop{
-    position:absolute; top:8px; left:50%; font-weight:900; font-size:18px; pointer-events:none;
-    animation:popUp 1s ease forwards; text-shadow:0 2px 6px rgba(0,0,0,.25); z-index:5;
-  }
-  .pop.good{color:#0b8f4d}
-  .pop.bad{color:#d21f3c}
-  @keyframes popUp{
-    0%{opacity:0; transform:translate(-50%,6px) scale(.7)}
-    20%{opacity:1; transform:translate(-50%,-6px) scale(1.15)}
-    100%{opacity:0; transform:translate(-50%,-42px) scale(1)}
-  }
-  /* ---------- feedback ---------- */
-  .feedback{
-    min-height:40px; display:flex; align-items:center; gap:8px; padding:8px 14px;
-    border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04);
-    font-size:13px; line-height:1.35;
-  }
-  .feedback.good{border-color:rgba(53,208,127,.55); background:rgba(53,208,127,.08)}
-  .feedback.bad{border-color:rgba(255,93,115,.55); background:rgba(255,93,115,.08)}
-  .feedback.info{border-color:rgba(125,211,252,.3); background:rgba(125,211,252,.06)}
-  .dim{color:var(--muted); font-size:11px}
-  .kw{
-    background:rgba(255,209,102,.16); color:var(--gold); font-weight:900;
-    padding:0 4px; border-radius:4px; box-shadow:0 0 0 1px rgba(255,209,102,.35);
-  }
-  .bubble mark.kw{
-    background:linear-gradient(180deg,#ffe9a8,#ffd166); color:#6b3a00;
-    font-weight:900; padding:0 3px; border-radius:4px; box-shadow:none;
-  }
-  /* ---------- menu ---------- */
-  .menu{flex:none}
-  .menuHead{display:flex; align-items:center; gap:12px; margin-bottom:6px}
-  .menuHead h2{
-    margin:0; font-size:12px; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--muted); font-weight:800;
-  }
-  .hintbtn{
-    margin-left:auto; display:flex; align-items:center; gap:6px; cursor:pointer;
-    background:rgba(255,209,102,.1); border:1px solid rgba(255,209,102,.4); color:var(--gold);
-    border-radius:99px; padding:5px 12px; font-size:12.5px; font-weight:800; font-family:inherit;
+  .tabs{display:flex; gap:8px; flex-wrap:wrap}
+  .tab{
+    display:flex; align-items:center; gap:7px; cursor:pointer;
+    background:var(--panel); border:1px solid var(--line); color:var(--ink);
+    border-radius:12px; padding:9px 16px; font-size:13.5px; font-weight:800; font-family:inherit;
     transition:.15s;
   }
-  .hintbtn span{font-size:10px; opacity:.75}
-  .hintbtn:hover{background:rgba(255,209,102,.18); transform:translateY(-1px)}
-  .cards{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
-  .svc{
-    position:relative; display:flex; align-items:center; gap:8px; min-height:56px; min-width:0;
-    padding:7px 10px 7px 8px; border-radius:12px; border:1px solid var(--line);
-    border-top:3px solid var(--c); cursor:grab; touch-action:none; text-align:left; color:var(--ink);
+  .tab:hover:not(:disabled){transform:translateY(-1px); border-color:var(--aws)}
+  .tab.active{
+    background:linear-gradient(180deg,#ffb347,#ff9900); color:#1b1200; border-color:#ffb347;
+    box-shadow:0 4px 14px rgba(255,153,0,.3);
+  }
+  .tab:disabled{opacity:.45; cursor:not-allowed}
+  .tab .new, .gameCard .new{
+    font-size:9px; letter-spacing:.08em; text-transform:uppercase; font-weight:900;
+    background:#35d07f; color:#04140a; border-radius:99px; padding:2px 6px;
+  }
+  .tab.active .new{background:#1b1200; color:#ffd166}
+  main{flex:1; min-height:0; padding:10px 16px 14px; display:flex; flex-direction:column}
+  main:focus{outline:none}
+  .iconbtn{
+    margin-left:auto; width:32px; height:32px; border-radius:9px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:15px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--aws)}
+  .view{flex:1; min-height:0; display:none}
+  .view.show{display:flex; flex-direction:column}
+  /* ---------- seleção ---------- */
+  #select{overflow:auto; gap:16px}
+  .selHead h1{margin:4px 0 4px; font-size:26px; letter-spacing:.2px}
+  .selHead p{margin:0; color:var(--muted); font-size:14px}
+  .gameGrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px}
+  .gameCard{
+    position:relative; display:flex; flex-direction:column; gap:10px; padding:18px;
     background:linear-gradient(180deg,var(--panel2),var(--panel));
-    font-family:inherit; transition:.15s;
+    border:1px solid var(--line); border-radius:16px; cursor:pointer; transition:.15s;
   }
-  .svc:hover{transform:translateY(-2px); border-color:var(--c); box-shadow:0 6px 16px rgba(0,0,0,.35)}
-  .svc:active{transform:translateY(0); cursor:grabbing}
-  .svc .ico{font-size:22px; line-height:1; flex:none}
-  .svc .meta{display:flex; flex-direction:column; min-width:0}
-  .svc .meta b{font-size:13px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .svc .meta small{font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .svc .kbd{
-    position:absolute; top:3px; right:5px; font-size:9px; color:var(--muted);
-    border:1px solid var(--line); border-radius:4px; padding:0 3px; line-height:1.35;
+  .gameCard:hover{transform:translateY(-3px); border-color:var(--aws); box-shadow:0 14px 30px rgba(0,0,0,.4)}
+  .gameCard .gEmoji{font-size:38px; line-height:1}
+  .gameCard h2{margin:0; font-size:19px; display:flex; align-items:center; gap:8px}
+  .gameCard p{margin:0; color:var(--muted); font-size:13px; line-height:1.4; flex:1}
+  .tags{display:flex; gap:5px; flex-wrap:wrap}
+  .tags span{
+    font-size:10px; background:rgba(255,255,255,.06); border:1px solid var(--line);
+    border-radius:99px; padding:2px 7px; color:var(--muted);
   }
-  .svc.dragSrc{opacity:.4}
-  body.dragging{user-select:none; cursor:grabbing}
-  .dragGhost{
-    position:fixed; left:0; top:0; z-index:100; pointer-events:none; width:200px;
-    display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:12px;
-    background:linear-gradient(180deg,var(--panel2),var(--panel)); color:var(--ink);
-    border:1px solid var(--c,var(--aws)); border-top:3px solid var(--c,var(--aws));
-    box-shadow:0 18px 40px rgba(0,0,0,.55);
-    transform:translate(-50%, calc(-100% - 12px)) rotate(-3deg) scale(1.05);
+  .play{
+    align-self:flex-start; background:var(--aws); color:#1b1200; border:0; border-radius:10px;
+    padding:8px 18px; font-weight:900; font-family:inherit; cursor:pointer; font-size:13px;
   }
-  .dragGhost .ico{font-size:24px}
-  .dragGhost .meta{display:flex; flex-direction:column; min-width:0}
-  .dragGhost .meta b{font-size:14px}
-  .dragGhost .meta small{font-size:10px; color:var(--muted)}
-  .dragGhost .kbd{display:none}
-  /* ---------- overlay ---------- */
-  .overlay{
-    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
-    padding:20px; background:rgba(4,9,20,.78); backdrop-filter:blur(4px);
+  .play:disabled{opacity:.5; cursor:not-allowed}
+  .gameCard.soon{opacity:.55; cursor:default}
+  .gameCard.soon:hover{transform:none; border-color:var(--line); box-shadow:none}
+  /* ---------- palco ---------- */
+  #stage{padding:0}
+  iframe{
+    display:none; width:100%; height:100%; border:1px solid var(--line);
+    border-radius:14px; background:#000;
   }
-  .overlay.open{display:flex}
-  .modal{
-    width:100%; max-width:660px; max-height:92vh; overflow:auto; text-align:center;
-    background:linear-gradient(180deg,#16264a,#0f1a33); border:1px solid var(--line);
-    border-radius:20px; padding:26px 30px; box-shadow:0 30px 80px rgba(0,0,0,.6);
-    animation:modalIn .25s ease;
+  iframe.show{display:block}
+  @media (max-width:900px){
+    .gameGrid{grid-template-columns:repeat(2,1fr)}
   }
-  @keyframes modalIn{from{opacity:0; transform:translateY(12px) scale(.98)} to{opacity:1; transform:none}}
-  .modal h1{margin:6px 0 4px; font-size:30px; letter-spacing:.2px}
-  .modal .sub{margin:0; color:var(--muted); font-size:14px}
-  .logoBig{font-size:46px; line-height:1}
-  .rules{
-    text-align:left; margin:14px auto 16px; max-width:520px; padding:0; list-style:none;
-    display:flex; flex-direction:column; gap:8px; font-size:14px; color:#c9d6f2; line-height:1.35;
-  }
-  .sense{color:var(--muted); font-size:12.5px; margin:12px 0 16px}
-  .btn{
-    background:linear-gradient(180deg,#ffb347,#ff9900); color:#1b1200; border:0; border-radius:12px;
-    padding:12px 28px; font-weight:900; font-size:16px; cursor:pointer; font-family:inherit;
-    box-shadow:0 6px 0 #b36b00; transition:.1s;
-  }
-  .btn:active{transform:translateY(3px); box-shadow:0 3px 0 #b36b00}
-  .btn:focus-visible{outline:3px solid #fff; outline-offset:3px}
-  .scoreRow{display:flex; gap:10px; justify-content:center; margin:16px 0 6px; flex-wrap:wrap}
-  .scoreRow>div{
-    background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:12px;
-    padding:8px 14px; min-width:86px; display:flex; flex-direction:column; gap:2px;
-  }
-  .scoreRow b{font-size:22px; color:var(--aws); font-variant-numeric:tabular-nums}
-  .scoreRow span{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
-  /* ---------- responsive ---------- */
-  @media (max-width:1100px){ .cards{grid-template-columns:repeat(4,1fr)} }
-  @media (max-width:860px){ .cards{grid-template-columns:repeat(3,1fr)} }
-  @media (max-height:680px), (max-width:900px){
-    body{overflow:auto}
-    #app{height:auto; min-height:100vh}
-    .floor{min-height:260px}
-  }
-  @media (max-width:520px){
-    #app{padding:8px 8px 10px; gap:8px}
-    .topbar{gap:6px; min-height:0}
-    .brand{font-size:15px}
-    .brand small{display:none}
-    .stats{gap:5px}
-    .stat{padding:3px 8px; font-size:12px; gap:4px}
-    .stat b{font-size:12px}
-    .iconbtn{width:28px; height:28px; border-radius:8px; font-size:14px}
-    .tables{gap:6px}
-    .table{padding:5px; border-radius:12px}
-    .cust{padding:7px; gap:5px; border-width:2px; border-radius:10px}
-    .bubble{font-size:10.5px; line-height:1.3; padding:6px 7px}
-    .pat{height:6px}
-    .who{font-size:10px; gap:5px}
-    .avatar{font-size:20px}
-    .feedback{font-size:11.5px; padding:6px 9px; min-height:34px}
-    .menuHead h2{font-size:10px}
-    .hintbtn{font-size:11px; padding:4px 9px}
-    .cards{gap:6px}
-    .svc{min-height:50px; padding:5px 6px; gap:5px}
-    .svc .ico{font-size:17px}
-    .svc .meta b{font-size:11px}
-    .svc .meta small{font-size:8.5px}
-    .svc .kbd{display:none}
-    .modal{padding:18px 16px; border-radius:14px}
-    .modal h1{font-size:22px}
-    .rules{font-size:12.5px; gap:6px}
-    .logoBig{font-size:34px}
-    .scoreRow>div{min-width:70px; padding:6px 10px}
-    .scoreRow b{font-size:18px}
-    .btn{padding:10px 20px; font-size:14px}
-    .pop{font-size:14px}
+  /* ---------- acessibilidade ---------- */
+  .skip{position:fixed; left:12px; top:-64px; z-index:300; background:var(--gold); color:#1b1200; padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+  :focus-visible{outline:3px solid #fff; outline-offset:2px}
+  .a11y-contrast{--muted:#e8f1f6; --line:#7d9caf; --panel:#000; --panel2:#0b161d; background:#000}
+  .a11y-big .gameCard p,.a11y-big .tab,.a11y-big .selHead p,.a11y-big .gameCard h2{font-size:1.2em !important}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+  @media (prefers-contrast: more){:root{--muted:#e8f1f6; --line:#7d9caf}}
+  @media (forced-colors: active){.tab,.gameCard,.play,.iconbtn{border:1px solid ButtonText}}
+  .a11yPanel{position:fixed; inset:0; z-index:250; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.72)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:400px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.6); text-align:left}
+  .a11yBox h2{margin:0 0 12px; font-size:19px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--aws); flex:none}
+  .a11yNote{font-size:11.5px; color:var(--muted); margin:8px 0 0}
+  .a11yBox .play{width:100%; margin-top:14px}
+  @media (max-width:620px){
+    .top{padding:10px 10px 0}
+    .brand{font-size:17px}
+    .tab{padding:7px 11px; font-size:12px; border-radius:10px}
+    main{padding:8px 10px 10px}
+    iframe{border-radius:10px}
+    .gameGrid{grid-template-columns:1fr}
+    .selHead h1{font-size:21px}
   }
 </style>
 </head>
 <body>
-<div id="app">
-  <header class="topbar">
-    <div class="brand">☁️ Nuvem Diner <small>CLF-C02</small></div>
-    <div class="stats">
-      <div class="stat" title="Pontos">🏆 <b id="hudScore">0</b></div>
-      <div class="stat" title="Fase">🌊 <b id="hudWave">1/3</b></div>
-      <div class="stat" id="hudHearts" title="Vidas">❤️❤️❤️</div>
-      <div class="stat combo" id="hudCombo" title="Combo">🔥 <b>0</b></div>
-      <button class="iconbtn" id="btnSound" title="Liga/desliga o som">🔊</button>
-      <button class="iconbtn" id="btnVoice" title="Liga/desliga a voz dos pedidos">🗣️</button>
-      <button class="iconbtn" id="btnHelp" title="Como jogar">❓</button>
+<a class="skip" href="#main">Pular para os jogos</a>
+  <header class="top">
+    <div class="brand">☁️ Nuvem Games <small>CLF-C02</small>
+      <button class="iconbtn" id="btnA11y" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
     </div>
+    <nav class="tabs" id="tabs" aria-label="Escolha um jogo">
+      <button class="tab active" id="tabHome" aria-selected="true">🏠 Jogos</button>
+      <button class="tab" data-src="jogos/nuvem-diner.html">🍔 Nuvem Diner</button>
+      <button class="tab" data-src="jogos/nuvem-chef.html">🧪 Nuvem Chef</button>
+      <button class="tab" data-src="jogos/nuvem-hunt.html">🦆 Nuvem Hunt</button>
+      <button class="tab" data-src="jogos/nuvem-racing.html">🏎️ Nuvem Racing</button>
+      <button class="tab" data-src="jogos/nuvem-fashion.html">👗 Nuvem Fashion</button>
+      <button class="tab" data-src="jogos/nuvem-builder.html">🏗️ Nuvem Builder <span class="new">novo</span></button>
+      <button class="tab" disabled>➕ Em breve</button>
+    </nav>
   </header>
 
-  <main class="floor">
-    <div class="tables" id="tables"></div>
+  <main id="main" tabindex="-1">
+    <section class="view show" id="select">
+      <div class="selHead">
+        <h1>Escolha um jogo</h1>
+        <p>Seis jogos para fixar CLF-C02, com mais a caminho.</p>
+      </div>
+      <div class="gameGrid">
+        <article class="gameCard" data-src="jogos/nuvem-diner.html" tabindex="0" role="button">
+          <div class="gEmoji">🍔</div>
+          <h2>Nuvem Diner</h2>
+          <p>Atenda os clientes escolhendo o serviço AWS certo. Arraste ou clique, com tempo, paciência e combo.</p>
+          <div class="tags"><span>15 serviços</span><span>3 fases</span><span>palavras-chave</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-src="jogos/nuvem-chef.html" tabindex="0" role="button">
+          <div class="gEmoji">🧪</div>
+          <h2>Nuvem Chef</h2>
+          <p>Monte a receita de serviços que resolve o pedido e receba a satisfação em % com a análise de cada ferramenta.</p>
+          <div class="tags"><span>24 serviços</span><span>18 cenários</span><span>feedback por ferramenta</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-src="jogos/nuvem-hunt.html" tabindex="0" role="button">
+          <div class="gEmoji">🦆</div>
+          <h2>Nuvem Hunt</h2>
+          <p>Um Duck Hunt da nuvem: mire e atire no serviço AWS que resolve o pedido. O cachorro busca o acerto e ri do erro.</p>
+          <div class="tags"><span>24 serviços</span><span>5 rodadas</span><span>tiro ao alvo</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-src="jogos/nuvem-racing.html" tabindex="0" role="button">
+          <div class="gEmoji">🏎️</div>
+          <h2>Nuvem Racing</h2>
+          <p>Corrida estilo Top Gear: desvie, mantenha o carro na pista e responda perguntas da AWS para ganhar nitro.</p>
+          <div class="tags"><span>24 serviços</span><span>5 perguntas</span><span>3 dificuldades</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-src="jogos/nuvem-fashion.html" tabindex="0" role="button">
+          <div class="gEmoji">👗</div>
+          <h2>Nuvem Fashion</h2>
+          <p>Dress to Impress da nuvem: tema da rodada, look com serviços AWS em 4 peças e notas de três jurados.</p>
+          <div class="tags"><span>24 serviços</span><span>8 temas</span><span>3 jurados</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-src="jogos/nuvem-builder.html" tabindex="0" role="button">
+          <div class="gEmoji">🏗️</div>
+          <h2>Nuvem Builder <span class="new">novo</span></h2>
+          <p>Descreva uma ideia de projeto e monte a base com serviços AWS. No fim, veja a % de acerto com explicações.</p>
+          <div class="tags"><span>24 serviços</span><span>10 tipos de projeto</span><span>análise por camada</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard soon">
+          <div class="gEmoji">❓</div>
+          <h2>Em breve</h2>
+          <p>O próximo jogo do hub está em construção.</p>
+          <div class="tags"><span>em breve</span></div>
+          <button class="play" disabled>Em breve</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="stage"></section>
   </main>
 
-  <div class="feedback info" id="feedback">💡 Leia o pedido e escolha o serviço AWS que resolve.</div>
-
-  <section class="menu">
-    <div class="menuHead">
-      <h2>Cardápio de serviços</h2>
-      <button class="hintbtn" id="btnHint">💡 Dica <span>-5 pts</span></button>
-    </div>
-    <div class="cards" id="cards"></div>
-  </section>
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="play" id="a11yClose">Fechar</button>
+  </div>
 </div>
-
-<div class="overlay" id="overlay"></div>
 
 <script>
 (() => {
 'use strict';
+const selectView = document.getElementById('select');
+const stage = document.getElementById('stage');
+const tabHome = document.getElementById('tabHome');
+const gameTabs = Array.from(document.querySelectorAll('.tab[data-src]'));
+const cards = Array.from(document.querySelectorAll('.gameCard[data-src]'));
+const frames = {};
 
-/* ================= DADOS ================= */
-const CATS = {
-  compute:{label:'Computação', css:'--compute'},
-  storage:{label:'Armazenamento', css:'--storage'},
-  database:{label:'Banco de dados', css:'--database'},
-  network:{label:'Rede', css:'--network'},
-  security:{label:'Segurança', css:'--security'},
-  management:{label:'Gerenciamento', css:'--management'},
-  integration:{label:'Integração', css:'--integration'},
-};
-
-const SERVICES = [
-  {id:'ec2',         name:'EC2',          icon:'🖥️', cat:'compute'},
-  {id:'lambda',      name:'Lambda',       icon:'⚡', cat:'compute'},
-  {id:'s3',          name:'S3',           icon:'📦', cat:'storage'},
-  {id:'ebs',         name:'EBS',          icon:'💾', cat:'storage'},
-  {id:'rds',         name:'RDS',          icon:'🗄️', cat:'database'},
-  {id:'dynamodb',    name:'DynamoDB',     icon:'🗃️', cat:'database'},
-  {id:'cloudfront',  name:'CloudFront',   icon:'🌐', cat:'network'},
-  {id:'route53',     name:'Route 53',     icon:'🧭', cat:'network'},
-  {id:'vpc',         name:'VPC',          icon:'🕸️', cat:'network'},
-  {id:'elb',         name:'ELB',          full:'Elastic Load Balancing', icon:'⚖️', cat:'network'},
-  {id:'iam',         name:'IAM',          icon:'🔐', cat:'security'},
-  {id:'cloudwatch',  name:'CloudWatch',   icon:'📊', cat:'management'},
-  {id:'autoscaling', name:'Auto Scaling', icon:'📈', cat:'management'},
-  {id:'sqs',         name:'SQS',          icon:'📬', cat:'integration'},
-  {id:'sns',         name:'SNS',          icon:'📣', cat:'integration'},
-];
-const SVC = Object.fromEntries(SERVICES.map(s => [s.id, s]));
-const KEY_LABELS = ['1','2','3','4','5','6','7','8','9','0','Q','W','E','R','T'];
-
-const ORDERS = [
-  {svc:'s3', text:'Quero guardar fotos e vídeos de um site com durabilidade de 11 noves.', hint:'objetos + durabilidade', why:'S3 é armazenamento de objetos, feito para durabilidade e escala.', keys:['guardar fotos e vídeos', 'durabilidade de 11 noves']},
-  {svc:'ec2', text:'Preciso de um servidor com controle total do sistema operacional.', hint:'você administra o SO', why:'EC2 é a máquina virtual (IaaS): você cuida do sistema operacional.', keys:['controle total do sistema operacional']},
-  {svc:'lambda', text:'Quero rodar código só quando um evento acontecer, sem gerenciar servidor.', hint:'sem servidor', why:'Lambda é serverless: executa por evento e escala sozinha.', keys:['só quando um evento acontecer', 'sem gerenciar servidor']},
-  {svc:'rds', text:'Preciso de um banco relacional gerenciado com backup automático.', hint:'SQL gerenciado', why:'RDS é banco relacional gerenciado (MySQL, PostgreSQL...).', keys:['banco relacional gerenciado', 'backup automático']},
-  {svc:'dynamodb', text:'Meu app precisa de um banco NoSQL de baixa latência em escala global.', hint:'NoSQL chave-valor', why:'DynamoDB é NoSQL gerenciado, com latência de milissegundos.', keys:['banco NoSQL', 'escala global']},
-  {svc:'cloudfront', text:'Quero entregar meu site com baixa latência usando cache na borda.', hint:'CDN / edge', why:'CloudFront é CDN: guarda cache em edge locations perto do usuário.', keys:['cache na borda']},
-  {svc:'route53', text:'Preciso registrar meu domínio e rotear DNS com failover.', hint:'DNS / domínio', why:'Route 53 é o DNS gerenciado e também registra domínios.', keys:['domínio', 'DNS']},
-  {svc:'iam', text:'Quero controlar quem pode acessar cada recurso da minha conta.', hint:'quem pode acessar', why:'IAM cuida de usuários, papéis e permissões.', keys:['quem pode acessar']},
-  {svc:'vpc', text:'Preciso de uma rede privada isolada com sub-redes e internet gateway.', hint:'rede isolada', why:'VPC é a sua rede virtual isolada dentro da AWS.', keys:['rede privada isolada', 'sub-redes']},
-  {svc:'cloudwatch', text:'Quero monitorar métricas e criar alarmes dos meus recursos.', hint:'métricas + alarmes', why:'CloudWatch reúne métricas, logs e alarmes.', keys:['monitorar métricas', 'alarmes']},
-  {svc:'elb', text:'Preciso distribuir tráfego HTTP entre várias instâncias.', hint:'balancear tráfego', why:'Elastic Load Balancing distribui as requisições entre os alvos.', keys:['distribuir tráfego']},
-  {svc:'autoscaling', text:'Quero aumentar o número de instâncias conforme a demanda.', hint:'cresce e reduz sozinho', why:'Auto Scaling ajusta a capacidade automaticamente.', keys:['aumentar o número de instâncias']},
-  {svc:'sqs', text:'Quero desacoplar meu processamento com uma fila de mensagens.', hint:'fila', why:'SQS é a fila que desacopla produtor e consumidor.', keys:['desacoplar', 'fila de mensagens']},
-  {svc:'sns', text:'Preciso notificar vários assinantes por e-mail e SMS de uma vez.', hint:'pub/sub', why:'SNS é pub/sub: um tópico entrega para vários assinantes.', keys:['notificar vários assinantes']},
-  {svc:'ebs', text:'Preciso de um disco em bloco ligado a uma única instância EC2.', hint:'disco da instância', why:'EBS é o volume em bloco da instância, preso a uma AZ.', keys:['disco em bloco']},
-  {svc:'s3', text:'Tenho um site estático e quero hospedar os arquivos dele.', hint:'site estático', why:'S3 hospeda sites estáticos e guarda os objetos.', keys:['site estático', 'hospedar os arquivos']},
-  {svc:'ec2', text:'Quero uma máquina virtual para instalar um software legado.', hint:'máquina virtual', why:'EC2 dá controle total para rodar o que você quiser.', keys:['máquina virtual']},
-  {svc:'lambda', text:'Quero processar uploads automaticamente e pagar só pelo tempo de execução.', hint:'paga por execução', why:'Lambda roda no evento de upload e cobra por execução.', keys:['pagar só pelo tempo de execução']},
-  {svc:'rds', text:'Meu banco MySQL precisa de replicação e snapshots gerenciados.', hint:'MySQL gerenciado', why:'RDS gerencia replicação, backup e snapshots do banco.', keys:['banco MySQL', 'snapshots gerenciados']},
-  {svc:'dynamodb', text:'Preciso de uma tabela que aguente picos de tráfego sem servidor para administrar.', hint:'escala sem servidor', why:'DynamoDB escala sozinho e não tem servidor para administrar.', keys:['picos de tráfego', 'sem servidor para administrar']},
-  {svc:'cloudfront', text:'Meus vídeos estão em S3 e quero distribuí-los rápido no mundo todo.', hint:'distribuir pelo mundo', why:'CloudFront distribui o conteúdo do S3 pela borda.', keys:['distribuí-los rápido no mundo todo']},
-  {svc:'route53', text:'Quero direcionar usuários para a região mais próxima (latência).', hint:'região mais próxima', why:'Route 53 tem política de roteamento por latência.', keys:['região mais próxima', 'latência']},
-  {svc:'iam', text:'Quero que uma aplicação EC2 acesse S3 sem guardar chave no código.', hint:'sem chave no código', why:'IAM role dá credenciais temporárias para a EC2.', keys:['sem guardar chave no código']},
-  {svc:'vpc', text:'Preciso separar sub-rede pública e privada com NAT.', hint:'sub-redes', why:'VPC organiza sub-redes públicas/privadas e o NAT gateway.', keys:['sub-rede pública e privada', 'NAT']},
-  {svc:'cloudwatch', text:'Quero guardar logs da aplicação e montar dashboards.', hint:'logs + dashboards', why:'CloudWatch guarda logs e monta dashboards.', keys:['logs da aplicação', 'dashboards']},
-  {svc:'elb', text:'Quero um único ponto de entrada com health check para meu app web.', hint:'ponto de entrada', why:'ELB é o ponto de entrada com health checks.', keys:['ponto de entrada', 'health check']},
-  {svc:'autoscaling', text:'Minha frota deve ter no mínimo 2 e no máximo 10 instâncias.', hint:'mínimo e máximo', why:'Auto Scaling respeita mínimo, máximo e capacidade desejada.', keys:['no mínimo 2 e no máximo 10 instâncias']},
-  {svc:'sqs', text:'Não quero perder pedidos quando o consumidor estiver lento.', hint:'segurar mensagens', why:'SQS segura as mensagens até o consumidor processar.', keys:['perder pedidos', 'consumidor estiver lento']},
-  {svc:'sns', text:'Quero publicar um alerta para todos os inscritos de um tópico.', hint:'tópico / inscritos', why:'SNS publica em um tópico e entrega a todos os inscritos.', keys:['publicar um alerta', 'tópico']},
-  {svc:'ebs', text:'Meu banco na EC2 precisa de armazenamento persistente após o reboot.', hint:'persistente no reboot', why:'EBS mantém os dados do disco após reiniciar a instância.', keys:['armazenamento persistente', 'reboot']},
-];
-
-const WAVES = [
-  {n:5, patience:32, spawnEvery:5.0, name:'Fase 1 · Rush leve'},
-  {n:6, patience:25, spawnEvery:4.5, name:'Fase 2 · Hora do rush'},
-  {n:7, patience:19, spawnEvery:4.0, name:'Fase 3 · Caos na nuvem'},
-];
-
-const CHARS = [
-  {emoji:'🐧', name:'Pinguim Dev'},  {emoji:'🦊', name:'Raposa SRE'},
-  {emoji:'🐼', name:'Panda Dados'},  {emoji:'🐸', name:'Sapo DevOps'},
-  {emoji:'🦉', name:'Coruja Arquiteta'}, {emoji:'🐙', name:'Polvo Segurança'},
-  {emoji:'🦄', name:'Unicórnio Startup'}, {emoji:'🐝', name:'Abelha FinOps'},
-  {emoji:'🦖', name:'Dino Legado'},  {emoji:'🐨', name:'Coala Suporte'},
-];
-
-const TIPS = [
-  '💡 Dica de mentor: procure a palavra-chave do pedido antes de olhar as opções. "Sem servidor" grita Lambda; "objetos" grita S3.',
-  '💡 Dica de mentor: a prova troca serviços parecidos. EC2 dá controle do SO; Lambda só roda o código. RDS é relacional; DynamoDB é NoSQL.',
-  '💡 Dica de mentor: guarde as camadas. NLB = camada 4 (TCP); ALB = camada 7 (HTTP/caminho); Route 53 = DNS; CloudFront = borda.',
-];
-
-const RULES_HTML = `
-  <ul class="rules">
-    <li>🧑‍🍳 Clique num cliente para selecionar (o mais apressado já vem marcado).</li>
-    <li>🧩 Leia o pedido e clique no serviço do cardápio — ou arraste o serviço até o cliente.</li>
-    <li>⚡ Acertos rápidos valem mais pontos e aumentam o 🔥 combo.</li>
-    <li>😤 Errou? A paciência cai. Paciência zerada = cliente bravo e −1 ❤️.</li>
-    <li>🌊 São 3 fases. 💡 Dica mostra a palavra-chave por 5 pontos.</li>
-    <li>⌨️ Teclas 1–9, 0 e Q W E R T servem · H pede dica.</li>
-  </ul>`;
-
-/* ================= ESTADO ================= */
-const state = {
-  running:false, paused:false, wave:0, score:0, hearts:3, combo:0, best:0,
-  customers:[], selected:null, queue:[], spawnTimer:0,
-  orderPool:[], orderIdx:0, idSeq:0,
-  soundOn:true, voiceOn:false, served:0, missed:0,
-};
-
-/* ================= DOM ================= */
-const $ = (sel) => document.querySelector(sel);
-const tablesEl = $('#tables');
-const cardsEl = $('#cards');
-const overlayEl = $('#overlay');
-const feedbackEl = $('#feedback');
-const hudScore = $('#hudScore');
-const hudWave = $('#hudWave');
-const hudHearts = $('#hudHearts');
-const hudCombo = $('#hudCombo');
-
-/* ================= ÁUDIO ================= */
-let audioCtx = null;
-function audioInit(){
-  try{
-    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-  }catch(e){}
-}
-function tone(freq, dur, type, vol, delay){
-  if(!state.soundOn || !audioCtx) return;
-  try{
-    const t0 = audioCtx.currentTime + (delay || 0);
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t0);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol || 0.06, t0 + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    o.start(t0);
-    o.stop(t0 + dur + 0.05);
-  }catch(e){}
-}
-const sfx = {
-  click(){ tone(600, .05, 'square', .025); },
-  arrive(){ tone(880, .08, 'sine', .03); tone(1174, .1, 'sine', .025, .08); },
-  correct(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, .18, 'triangle', .05, i * .07)); },
-  wrong(){ tone(150, .28, 'sawtooth', .05); tone(110, .32, 'sawtooth', .04, .09); },
-  lose(){ [392, 329.6, 261.6].forEach((f, i) => tone(f, .24, 'sine', .05, i * .13)); },
-  wave(){ [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, .22, 'triangle', .05, i * .1)); },
-  coin(){ tone(987.8, .07, 'square', .03); tone(1318.5, .12, 'square', .03, .07); },
-};
-function speak(text){
-  if(!state.voiceOn || !('speechSynthesis' in window)) return;
-  try{
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'pt-BR';
-    u.rate = 1.04;
-    u.pitch = 1.05;
-    speechSynthesis.speak(u);
-  }catch(e){}
-}
-function vibrate(pattern){
-  try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){}
-}
-
-/* ================= HELPERS ================= */
-function shuffle(a){
-  for(let i = a.length - 1; i > 0; i--){
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-function svcName(id){
-  const s = SVC[id];
-  return s.full || s.name;
-}
-function highlightKeywords(text, keys){
-  if(!keys || !keys.length) return text;
-  const pattern = keys.slice().sort((a, b) => b.length - a.length)
-    .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('|');
-  return text.replace(new RegExp('(' + pattern + ')', 'gi'), '<mark class="kw">$1</mark>');
-}
-function feedback(html, kind){
-  feedbackEl.innerHTML = html;
-  feedbackEl.className = 'feedback ' + (kind || 'info');
-}
-function updateHud(){
-  hudScore.textContent = state.score;
-  hudWave.textContent = (state.wave + 1) + '/3';
-  hudHearts.textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, 3 - state.hearts));
-  hudCombo.innerHTML = '🔥 <b>' + state.combo + '</b>';
-  hudCombo.classList.toggle('hot', state.combo >= 3);
-}
-
-/* ================= OVERLAY ================= */
-function showOverlay(html){
-  overlayEl.innerHTML = '<div class="modal">' + html + '</div>';
-  overlayEl.classList.add('open');
-  const b = overlayEl.querySelector('.btn');
-  if(b) b.focus();
-}
-function hideOverlay(){
-  overlayEl.classList.remove('open');
-  overlayEl.innerHTML = '';
-}
-function showStart(){
-  showOverlay(`
-    <div class="logoBig">☁️</div>
-    <h1>Nuvem Diner</h1>
-    <p class="sub">Mentoria CLF-C02 · atenda pedidos escolhendo o serviço AWS certo</p>
-    ${RULES_HTML}
-    <p class="sense">🎧 Ative o som e a voz para a experiência multissensorial completa.</p>
-    <button class="btn" id="ovStart">Começar ▶</button>
-  `);
-  document.getElementById('ovStart').addEventListener('click', () => { audioInit(); newGame(); });
-}
-function showHelp(){
-  const wasRunning = state.running;
-  if(wasRunning) state.paused = true;
-  showOverlay(`
-    <div class="logoBig">❓</div>
-    <h1>Como jogar</h1>
-    ${RULES_HTML}
-    <p class="sense">🎧 Som, 🗣️ voz, vibração e ⌨️ teclado são as camadas extras: quanto mais canais você usa, mais fixa o conteúdo.</p>
-    <button class="btn" id="ovClose">Fechar</button>
-  `);
-  document.getElementById('ovClose').addEventListener('click', () => {
-    hideOverlay();
-    if(wasRunning) state.paused = false;
+function setActive(el){
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = t === el;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
   });
 }
-function scoreRow(){
-  return `<div class="scoreRow">
-    <div><b>${state.score}</b><span>pontos</span></div>
-    <div><b>${state.served}</b><span>acertos</span></div>
-    <div><b>${state.missed}</b><span>fugas</span></div>
-    <div><b>${state.best}</b><span>recorde</span></div>
-  </div>`;
+function showHome(){
+  selectView.classList.add('show');
+  stage.classList.remove('show');
+  setActive(tabHome);
 }
-function showWaveOverlay(){
-  sfx.wave();
-  showOverlay(`
-    <div class="logoBig">🌊</div>
-    <h1>Fase ${state.wave + 1} concluída!</h1>
-    <p class="sub">${TIPS[state.wave]}</p>
-    ${scoreRow()}
-    <button class="btn" id="ovNext">Fase ${state.wave + 2} ▶</button>
-  `);
-  document.getElementById('ovNext').addEventListener('click', () => startWave(state.wave + 1));
-}
-function showVictory(){
-  sfx.wave();
-  saveBest();
-  showOverlay(`
-    <div class="logoBig">🏆</div>
-    <h1>Você dominou o rush!</h1>
-    <p class="sub">Todos os clientes atendidos nas 3 fases.</p>
-    ${scoreRow()}
-    <p class="sense">📚 Revise os serviços que mais errou nos decks de duelo.</p>
-    <button class="btn" id="ovAgain">Jogar de novo ↻</button>
-  `);
-  document.getElementById('ovAgain').addEventListener('click', newGame);
-}
-function showGameOver(){
-  sfx.lose();
-  showOverlay(`
-    <div class="logoBig">💔</div>
-    <h1>Fim do turno</h1>
-    <p class="sub">Os clientes foram embora... mas o aprendizado fica. Bora de novo?</p>
-    ${scoreRow()}
-    <p class="sense">📚 Cada pedido perdido mostrava o serviço certo no rodapé.</p>
-    <button class="btn" id="ovAgain">Jogar de novo ↻</button>
-  `);
-  document.getElementById('ovAgain').addEventListener('click', newGame);
-}
-function saveBest(){
-  if(state.score > state.best){
-    state.best = state.score;
-    try{ localStorage.setItem('nuvemDinerBest', String(state.best)); }catch(e){}
+function openGame(src, tab, title){
+  selectView.classList.remove('show');
+  stage.classList.add('show');
+  if(!frames[src]){
+    const f = document.createElement('iframe');
+    f.src = src;
+    f.title = title || 'Jogo';
+    f.loading = 'eager';
+    stage.appendChild(f);
+    frames[src] = f;
   }
+  Object.values(frames).forEach(f => f.classList.toggle('show', f === frames[src]));
+  setActive(tab || gameTabs.find(t => t.dataset.src === src) || tabHome);
 }
 
-/* ================= MESA E CLIENTES ================= */
-function renderTables(){
-  tablesEl.innerHTML = '';
-  for(let i = 0; i < 3; i++){
-    const t = document.createElement('div');
-    t.className = 'table';
-    t.dataset.slot = i;
-    t.innerHTML = '<div class="empty"><span>🪑</span>Mesa livre</div>';
-    tablesEl.appendChild(t);
-  }
-}
-function refreshSlot(i){
-  const slot = tablesEl.children[i];
-  if(!slot) return;
-  if(!state.customers.some(c => c.slot === i)){
-    slot.innerHTML = '<div class="empty"><span>🪑</span>Mesa livre</div>';
-  }
-}
-function spawnCustomer(){
-  if(!state.queue.length) return;
-  let slot = -1;
-  for(let i = 0; i < 3; i++){
-    if(!state.customers.some(c => c.slot === i)){ slot = i; break; }
-  }
-  if(slot < 0) return;
+tabHome.addEventListener('click', showHome);
+gameTabs.forEach(t => t.addEventListener('click', () => openGame(t.dataset.src, t, t.textContent.trim())));
+cards.forEach(card => {
+  const open = () => openGame(card.dataset.src, null, card.querySelector('h2').textContent.trim());
+  card.addEventListener('click', open);
+  card.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+});
 
-  const order = state.queue.shift();
-  const w = WAVES[state.wave];
-  const ch = CHARS[state.idSeq % CHARS.length];
-  const c = {
-    id: ++state.idSeq, slot, order, char: ch,
-    patience: 1, patienceMax: w.patience, state: 'waiting',
-    wrong: 0, el: null, bar: null,
-  };
-  state.customers.push(c);
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if(d && d.type === 'nuvem:hub') showHome();
+});
 
-  const el = document.createElement('article');
-  el.className = 'cust arrive';
-  el.dataset.id = c.id;
-  el.innerHTML = `
-    <div class="bubble">${highlightKeywords(order.text, order.keys)}</div>
-    <div class="pat"><i></i></div>
-    <div class="who"><span class="avatar">${ch.emoji}</span><span class="nm">${ch.name}</span></div>
-  `;
-  c.el = el;
-  c.bar = el.querySelector('.pat i');
-  el.addEventListener('click', () => selectCustomer(c, true));
+/* ---------- acessibilidade ---------- */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try{ Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); }catch(e){}
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  document.querySelectorAll('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try{ localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); }catch(e){}
+}
+function openA11y(){
+  document.getElementById('a11yPanel').classList.add('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'true');
+  document.querySelector('.top').inert = true;
+  document.querySelector('main').inert = true;
+  document.getElementById('a11yClose').focus();
+}
+function closeA11y(){
+  document.getElementById('a11yPanel').classList.remove('open');
+  document.getElementById('btnA11y').setAttribute('aria-expanded', 'false');
+  document.querySelector('.top').inert = false;
+  document.querySelector('main').inert = false;
+  document.getElementById('btnA11y').focus();
+}
+document.getElementById('btnA11y').addEventListener('click', openA11y);
+document.getElementById('a11yClose').addEventListener('click', closeA11y);
+document.querySelectorAll('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+document.getElementById('a11yPanel').addEventListener('keydown', e => { if(e.key === 'Escape') closeA11y(); });
+applyA11y();
 
-  const slotEl = tablesEl.children[slot];
-  const empty = slotEl.querySelector('.empty');
-  if(empty) empty.remove();
-  slotEl.appendChild(el);
-
-  updatePatience(c);
-  sfx.arrive();
-  if(!state.selected) selectCustomer(c);
-  setTimeout(() => el.classList.remove('arrive'), 600);
-}
-function updatePatience(c){
-  if(!c.bar) return;
-  c.bar.style.width = Math.max(0, c.patience * 100) + '%';
-  c.bar.style.background = c.patience > .55 ? 'var(--good)' : c.patience > .3 ? 'var(--gold)' : 'var(--bad)';
-}
-function selectCustomer(c, speakIt, silent){
-  state.selected = c;
-  document.querySelectorAll('.cust').forEach(el => {
-    el.classList.toggle('selected', Number(el.dataset.id) === c.id);
-  });
-  if(speakIt) speak(c.order.text);
-  if(!silent) sfx.click();
-}
-function selectLowest(){
-  const waiting = state.customers.filter(c => c.state === 'waiting');
-  if(!waiting.length){ state.selected = null; return; }
-  waiting.sort((a, b) => a.patience - b.patience);
-  selectCustomer(waiting[0]);
-}
-function popText(el, text, kind){
-  const s = document.createElement('span');
-  s.className = 'pop ' + kind;
-  s.textContent = text;
-  el.appendChild(s);
-  setTimeout(() => s.remove(), 1000);
-}
-function shake(el){
-  el.classList.remove('shake');
-  void el.offsetWidth;
-  el.classList.add('shake');
-  setTimeout(() => el.classList.remove('shake'), 500);
-}
-
-/* ================= AÇÕES ================= */
-function serve(svcId, target){
-  if(!state.running || state.paused) return;
-  if(target && target.state !== 'waiting'){ feedback('Esse cliente já foi atendido.', 'info'); return; }
-  const c = target || state.selected;
-  if(!c || c.state !== 'waiting'){ feedback('🪑 Selecione um cliente primeiro.', 'info'); return; }
-  if(target) selectCustomer(target, false, true);
-
-  if(svcId === c.order.svc){
-    const gain = Math.max(5, 10 + Math.round(c.patience * 10) + state.combo * 2 - c.wrong * 5);
-    state.score += gain;
-    state.combo++;
-    state.served++;
-    c.state = 'happy';
-    updateHud();
-    sfx.correct();
-    sfx.coin();
-    vibrate(20);
-    popText(c.el, '+' + gain, 'good');
-    feedback('✅ <b>' + svcName(svcId) + '</b>! ' + c.order.why, 'good');
-    c.el.classList.add('happy');
-    state.selected = null;
-    selectLowest();
-    setTimeout(() => removeCustomer(c), 900);
-  } else {
-    c.wrong++;
-    state.combo = 0;
-    state.score = Math.max(0, state.score - 5);
-    c.patience = Math.max(0.04, c.patience - 0.22);
-    updatePatience(c);
-    updateHud();
-    sfx.wrong();
-    vibrate([70, 40, 70]);
-    shake(c.el);
-    popText(c.el, '−5', 'bad');
-    feedback('❌ <b>' + svcName(svcId) + '</b> não é a resposta. Era <b>' + svcName(c.order.svc) + '</b>: ' + c.order.why, 'bad');
-  }
-}
-function useHint(){
-  if(!state.running || state.paused) return;
-  const c = state.selected;
-  if(!c){ feedback('🪑 Selecione um cliente para pedir a dica.', 'info'); return; }
-  state.score = Math.max(0, state.score - 5);
-  updateHud();
-  sfx.click();
-  feedback('💡 <b>Palavra-chave:</b> <span class="kw">' + c.order.hint + '</span> <span class="dim">(−5 pontos)</span>', 'info');
-}
-function customerLeaves(c){
-  if(c.state !== 'waiting') return;
-  c.state = 'angry';
-  state.hearts--;
-  state.combo = 0;
-  state.missed++;
-  updateHud();
-  sfx.lose();
-  vibrate([80, 40, 80]);
-  c.el.classList.add('angry');
-  feedback('😠 Cliente foi embora! Era <b>' + svcName(c.order.svc) + '</b>: ' + c.order.why, 'bad');
-  const app = document.getElementById('app');
-  app.classList.add('quake');
-  setTimeout(() => app.classList.remove('quake'), 400);
-  if(state.selected === c) state.selected = null;
-  selectLowest();
-  setTimeout(() => removeCustomer(c), 900);
-}
-function removeCustomer(c){
-  c.el.remove();
-  state.customers = state.customers.filter(x => x !== c);
-  refreshSlot(c.slot);
-  if(state.selected === c){ state.selected = null; selectLowest(); }
-  afterRemoval();
-}
-function afterRemoval(){
-  if(!state.running) return;
-  if(state.hearts <= 0){ endGame(); return; }
-  if(!state.queue.length && !state.customers.some(c => c.state === 'waiting')) endWave();
-}
-
-/* ================= FLUXO ================= */
-function startWave(i){
-  state.wave = i;
-  const w = WAVES[i];
-  state.queue = state.orderPool.slice(state.orderIdx, state.orderIdx + w.n);
-  state.orderIdx += w.n;
-  state.spawnTimer = 0.8;
-  state.running = true;
-  state.paused = false;
-  hideOverlay();
-  updateHud();
-  feedback('🌊 <b>' + w.name + '</b> — ' + w.n + ' clientes chegando!', 'info');
-}
-function endWave(){
-  if(!state.running) return;
-  state.running = false;
-  state.selected = null;
-  if(state.wave >= WAVES.length - 1) showVictory();
-  else showWaveOverlay();
-}
-function endGame(){
-  if(!state.running) return;
-  state.running = false;
-  state.selected = null;
-  saveBest();
-  showGameOver();
-}
-function newGame(){
-  audioInit();
-  state.score = 0; state.hearts = 3; state.combo = 0;
-  state.served = 0; state.missed = 0;
-  state.customers = []; state.selected = null;
-  state.orderPool = shuffle(ORDERS.slice());
-  state.orderIdx = 0;
-  state.idSeq = 0;
-  state.running = false;
-  state.paused = false;
-  tablesEl.querySelectorAll('.table').forEach(t => t.innerHTML = '<div class="empty"><span>🪑</span>Mesa livre</div>');
-  hideOverlay();
-  startWave(0);
-}
-function tick(){
-  if(!state.running || state.paused) return;
-  const w = WAVES[state.wave];
-
-  if(state.queue.length){
-    state.spawnTimer -= 0.1;
-    const freeSlot = [0, 1, 2].some(i => !state.customers.some(c => c.slot === i));
-    if(state.spawnTimer <= 0 && freeSlot){
-      spawnCustomer();
-      state.spawnTimer = w.spawnEvery;
-    }
-  }
-
-  for(const c of [...state.customers]){
-    if(c.state !== 'waiting') continue;
-    c.patience -= 0.1 / c.patienceMax;
-    if(c.patience <= 0){
-      c.patience = 0;
-      updatePatience(c);
-      customerLeaves(c);
-    } else {
-      updatePatience(c);
-    }
-  }
-}
-
-/* ================= MENU E EVENTOS ================= */
-function renderMenu(){
-  cardsEl.innerHTML = SERVICES.map((s, i) => `
-    <button class="svc" data-svc="${s.id}" style="--c:var(${CATS[s.cat].css})" title="${s.full || s.name} · ${CATS[s.cat].label}">
-      <span class="kbd">${KEY_LABELS[i]}</span>
-      <span class="ico">${s.icon}</span>
-      <span class="meta"><b>${s.name}</b><small>${CATS[s.cat].label}</small></span>
-    </button>`).join('');
-  cardsEl.querySelectorAll('.svc').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if(suppressClickFor === btn.dataset.svc){ suppressClickFor = null; return; }
-      serve(btn.dataset.svc);
-    });
-  });
-}
-function bindUI(){
-  $('#btnSound').addEventListener('click', () => {
-    state.soundOn = !state.soundOn;
-    $('#btnSound').textContent = state.soundOn ? '🔊' : '🔇';
-    if(state.soundOn){ audioInit(); sfx.click(); }
-  });
-  $('#btnVoice').addEventListener('click', () => {
-    state.voiceOn = !state.voiceOn;
-    $('#btnVoice').classList.toggle('on', state.voiceOn);
-    if(state.voiceOn) speak('Voz ligada. Vou ler o pedido quando você clicar no cliente.');
-    else if('speechSynthesis' in window) speechSynthesis.cancel();
-  });
-  $('#btnHelp').addEventListener('click', showHelp);
-  $('#btnHint').addEventListener('click', useHint);
-
-  window.addEventListener('keydown', (e) => {
-    if(e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = e.key.toUpperCase();
-    if(k === 'H'){ useHint(); return; }
-    const idx = KEY_LABELS.indexOf(k);
-    if(idx >= 0) serve(SERVICES[idx].id);
-  });
-}
-
-/* ================= ARRASTAR E SOLTAR ================= */
-let drag = null;
-let suppressClickFor = null;
-
-function ghostFrom(btn){
-  const g = document.createElement('div');
-  g.className = 'dragGhost';
-  g.style.setProperty('--c', btn.style.getPropertyValue('--c'));
-  g.innerHTML = btn.innerHTML;
-  document.body.appendChild(g);
-  return g;
-}
-function customerElAt(x, y){
-  const under = document.elementFromPoint(x, y);
-  if(!under) return null;
-  const direct = under.closest('.cust');
-  if(direct) return direct;
-  const table = under.closest('.table');
-  return table ? table.querySelector('.cust') : null;
-}
-function customerAt(x, y){
-  const el = customerElAt(x, y);
-  if(!el) return null;
-  return state.customers.find(c => c.id === Number(el.dataset.id)) || null;
-}
-function cleanupDrag(){
-  if(!drag) return;
-  document.body.classList.remove('dragging');
-  drag.btn.classList.remove('dragSrc');
-  if(drag.hover) drag.hover.classList.remove('dropHover');
-  if(drag.ghost) drag.ghost.remove();
-  drag = null;
-}
-function bindDrag(){
-  cardsEl.addEventListener('pointerdown', (e) => {
-    if(!state.running || state.paused) return;
-    if(e.pointerType === 'mouse' && e.button !== 0) return;
-    const btn = e.target.closest('.svc');
-    if(!btn) return;
-    drag = {
-      svcId: btn.dataset.svc, btn, startX: e.clientX, startY: e.clientY,
-      active: false, pointerId: e.pointerId, ghost: null, hover: null,
-    };
-    try{ btn.setPointerCapture(e.pointerId); }catch(err){}
-  });
-
-  cardsEl.addEventListener('pointermove', (e) => {
-    if(!drag || e.pointerId !== drag.pointerId) return;
-    if(!drag.active){
-      if(Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 8) return;
-      drag.active = true;
-      document.body.classList.add('dragging');
-      drag.btn.classList.add('dragSrc');
-      drag.ghost = ghostFrom(drag.btn);
-      sfx.click();
-    }
-    e.preventDefault();
-    drag.ghost.style.left = e.clientX + 'px';
-    drag.ghost.style.top = e.clientY + 'px';
-    const hoverEl = customerElAt(e.clientX, e.clientY);
-    if(drag.hover !== hoverEl){
-      if(drag.hover) drag.hover.classList.remove('dropHover');
-      drag.hover = hoverEl;
-      if(hoverEl) hoverEl.classList.add('dropHover');
-    }
-  }, {passive:false});
-
-  const finish = (e, cancelled) => {
-    if(!drag || e.pointerId !== drag.pointerId) return;
-    const d = drag;
-    const wasActive = d.active;
-    cleanupDrag();
-    try{ d.btn.releasePointerCapture(e.pointerId); }catch(err){}
-    if(!wasActive) return;
-    suppressClickFor = d.svcId;
-    setTimeout(() => { if(suppressClickFor === d.svcId) suppressClickFor = null; }, 350);
-    if(cancelled) return;
-    const cust = customerAt(e.clientX, e.clientY);
-    if(cust && cust.state === 'waiting'){
-      serve(d.svcId, cust);
-    } else {
-      feedback('Solte o serviço sobre um cliente para servir.', 'info');
-    }
-  };
-  cardsEl.addEventListener('pointerup', (e) => finish(e, false));
-  cardsEl.addEventListener('pointercancel', (e) => finish(e, true));
-}
-
-/* ================= INIT ================= */
-function init(){
-  renderMenu();
-  renderTables();
-  bindUI();
-  bindDrag();
-  try{ state.best = parseInt(localStorage.getItem('nuvemDinerBest') || '0', 10) || 0; }catch(e){}
-  updateHud();
-  feedback('💡 Leia o pedido e escolha o serviço AWS que resolve.', 'info');
-  showStart();
-  setInterval(tick, 100);
-}
-init();
-
+showHome();
 })();
 </script>
 </body>
