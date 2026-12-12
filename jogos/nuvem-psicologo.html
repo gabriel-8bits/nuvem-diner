@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Psicólogo · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#eef3ec; --panel:#fffdf7; --panel2:#e9f1e7;
+    --ink:#22302a; --muted:#6b7d72; --line:#d5e0d2;
+    --sage:#7bbf9e; --blue:#7aa7d9; --rose:#e79bb0; --sun:#efc46a; --lav:#b2a1d6;
+    --compute:#7aa7d9; --storage:#7bbf9e; --database:#b2a1d6; --network:#efc46a;
+    --security:#e79bb0; --management:#e3b45e; --integration:#6fc3c9;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #dcefdc 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #f6e6ea 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--sun); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(238,243,236,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--sun); color:var(--ink); border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--sage)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+  .progress{height:5px; margin-top:8px; background:#dbe5d8; border-radius:99px 99px 0 0; overflow:hidden}
+  .progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--sage),var(--rose)); transition:width .25s}
+
+  /* ---------- PALCO ---------- */
+  main{max-width:1240px; margin:0 auto; padding:14px 16px 22px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+  .board{display:grid; grid-template-columns:1.12fr .88fr; gap:12px; align-items:stretch}
+
+  /* ---------- CENA ---------- */
+  .scene{
+    background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:14px 16px 16px; display:flex; flex-direction:column; gap:10px;
+    box-shadow:0 8px 22px rgba(70,90,70,.07);
+  }
+  .roomTop{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .roomTag{font-size:10.5px; font-weight:900; letter-spacing:.04em; background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:4px 10px}
+  .demandCount{margin-left:auto; font-size:10.5px; font-weight:800; color:var(--muted)}
+  .room{
+    position:relative; flex:1; min-height:230px; border-radius:14px; overflow:hidden;
+    background:
+      linear-gradient(180deg,#f7f3e8 0 62%, #e4d8c4 62% 100%);
+    border:1px solid var(--line);
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    padding:16px 18px 14px;
+  }
+  .room::before{content:""; position:absolute; left:0; right:0; top:62%; height:2px; background:rgba(120,95,60,.18)}
+  .plant{position:absolute; left:14px; bottom:10px; font-size:44px; line-height:1; filter:drop-shadow(0 6px 8px rgba(0,0,0,.12))}
+  .patientWrap{position:relative; display:flex; flex-direction:column; align-items:center; margin-bottom:2px}
+  .patient{font-size:64px; line-height:1; transform:translateY(12px); filter:drop-shadow(0 6px 8px rgba(0,0,0,.16))}
+  .couch{font-size:96px; line-height:1; filter:drop-shadow(0 10px 12px rgba(0,0,0,.14))}
+  .bubble{
+    position:relative; z-index:2; width:100%; margin-top:10px;
+    background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px;
+    box-shadow:0 6px 16px rgba(70,90,70,.08);
+  }
+  .bubble::before{
+    content:""; position:absolute; top:-7px; left:38px; width:12px; height:12px;
+    background:#fff; border-left:1px solid var(--line); border-top:1px solid var(--line);
+    transform:rotate(45deg);
+  }
+  .demand{font-size:15px; line-height:1.5; font-weight:650}
+  .hint{margin-top:7px; font-size:12px; line-height:1.35; color:#8a5a00; font-weight:800}
+  .trustRow{display:flex; align-items:center; gap:8px}
+  .trustRow span{font-size:10px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  .trustRow .bar{flex:1; height:9px; border-radius:99px; background:#e2e9df; overflow:hidden}
+  .trustRow .bar i{display:block; height:100%; width:100%; border-radius:99px; background:linear-gradient(90deg,var(--rose),var(--sun),var(--sage)); transition:width .3s}
+  .trustRow b{font-size:12px; min-width:38px; text-align:right}
+  .sceneActions{display:flex; gap:8px; flex-wrap:wrap}
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 22px; cursor:pointer;
+    background:var(--sage); color:#10261b; font-weight:900; font-size:14px;
+    box-shadow:0 6px 16px rgba(123,191,158,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.04)}
+  .btnPrimary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:11px 16px; cursor:pointer; font-weight:800; font-size:13px;
+  }
+  .btnGhost:hover{border-color:var(--sage)}
+
+  /* ---------- MANUAL ---------- */
+  .desk{
+    background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:13px 14px 14px; display:flex; flex-direction:column; gap:8px;
+    box-shadow:0 8px 22px rgba(70,90,70,.07);
+  }
+  .deskHead{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .deskHead h2{font-size:14px}
+  .hintBtn{
+    margin-left:auto; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:9px; padding:8px 12px; min-height:34px; font-size:11.5px; font-weight:900; cursor:pointer;
+  }
+  .hintBtn:hover{border-color:var(--sun)}
+  .selInfo{font-size:11px; color:var(--muted); font-weight:800}
+  .palette{display:flex; flex-wrap:wrap; gap:7px; overflow:auto; max-height:352px; padding:2px; flex:1}
+  .svc{
+    display:flex; align-items:center; gap:7px; cursor:pointer;
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:10px; padding:8px 10px; font-size:13.5px; font-weight:800;
+    transition:transform .1s, border-color .1s, background .1s;
+  }
+  .svc:hover{transform:translateY(-1px); border-color:var(--cc)}
+  .svc .ico{font-size:17px}
+  .svc .dot{width:8px; height:8px; border-radius:50%; background:var(--cc); flex:none}
+  .svc[aria-pressed="true"]{background:#e4f3e9; border-color:var(--ink); box-shadow:0 0 0 2px rgba(34,48,42,.14)}
+  .cat-compute{--cc:var(--compute)} .cat-storage{--cc:var(--storage)} .cat-database{--cc:var(--database)}
+  .cat-network{--cc:var(--network)} .cat-security{--cc:var(--security)} .cat-management{--cc:var(--management)}
+  .cat-integration{--cc:var(--integration)}
+  .note{
+    min-height:52px; background:var(--panel2); border:1px dashed var(--line); border-radius:11px;
+    padding:9px 11px; font-size:12px; line-height:1.4; color:var(--muted); font-weight:650;
+  }
+  .note b{color:var(--ink)}
+
+  /* ---------- MENSAGEM ---------- */
+  .msg{
+    min-height:40px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--sage); color:#1f6b4e}
+  .msg.bad{border-left-color:#e0607c; color:#a1263c}
+  .msg.warn{border-left-color:var(--sun); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,45,35,.5); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,50,35,.3);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--sun); color:var(--ink); border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .diffs{display:flex; gap:8px; flex-wrap:wrap}
+  .diff{
+    flex:1; min-width:130px; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:12px; padding:9px 12px; font-weight:900; font-size:13px; cursor:pointer; text-align:left;
+  }
+  .diff small{font-weight:700; color:var(--muted); font-size:10.5px}
+  .diff[aria-pressed="true"]{border-color:var(--sage); background:#dff0e5}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+
+  /* ---------- RESULTADO ---------- */
+  .resTop{text-align:center; margin-bottom:14px}
+  .resTop .bigEmoji{font-size:58px; display:block; line-height:1.1}
+  .resTop h1{font-size:26px; margin:2px 0 4px}
+  .resScore{font-size:52px; font-weight:900; letter-spacing:-2px; line-height:1}
+  .resScore small{font-size:14px; letter-spacing:0; color:var(--muted); font-weight:800}
+  .resGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:16px 0}
+  .resGrid div{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:9px; text-align:center}
+  .resGrid b{display:block; font-size:19px}
+  .resGrid span{font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  details.review{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:6px}
+  details.review summary{cursor:pointer; font-weight:900; font-size:12.5px}
+  .reviewList{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:9px}
+  .reviewList li{border-top:1px solid var(--line); padding-top:8px; font-size:11.5px; line-height:1.4}
+  .reviewList li:first-child{border-top:0; padding-top:0}
+  .reviewList b{font-size:12px}
+  .reviewList .tag{font-size:9px; font-weight:900; background:#e0e9dc; border-radius:99px; padding:2px 6px; margin-left:5px; color:var(--muted)}
+  .reviewList p{margin-top:3px; color:var(--muted)}
+  .reviewList .why{color:#1f6b4e; font-weight:700}
+  .reviewList small{display:block; margin-top:3px; color:#a1263c; font-weight:800}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--sage); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --sage:#8cf0c0; --blue:#9cc7ff; --rose:#ffb0c6; --sun:#ffe08a; --lav:#cdb4ff;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast .room{background:#111; border-color:#777}
+  .a11y-contrast .room::before{background:#555}
+  .a11y-contrast .bubble{background:#000; border-color:#fff}
+  .a11y-contrast .bubble::before{background:#000; border-color:#fff}
+  .a11y-contrast .svc[aria-pressed="true"]{background:#123322; color:#fff}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.bad{color:#ffb3c2}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-contrast .reviewList .why{color:#8ff5c8}
+  .a11y-big .demand{font-size:18px} .a11y-big .svc{font-size:15px} .a11y-big .msg{font-size:14px}
+  .a11y-big .note{font-size:13.5px} .a11y-big .bubble{padding:14px 16px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:900px){
+    .board{grid-template-columns:1fr}
+    .palette{max-height:240px}
+    .room{min-height:210px}
+  }
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .scene,.desk{border-radius:14px; padding:11px 11px 12px}
+    .room{padding:12px 10px 10px; min-height:190px}
+    .patient{font-size:52px}
+    .couch{font-size:76px}
+    .plant{font-size:32px}
+    .demand{font-size:13.5px}
+    .svc{font-size:12.5px; padding:7px 9px}
+    .svc .ico{font-size:15px}
+    .palette{max-height:200px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+    .resGrid{grid-template-columns:repeat(2,1fr)}
+    .resScore{font-size:44px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o consultório</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">🛋️ Nuvem Psicólogo <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Sessão</span><b id="statRound">0/8</b></div>
+    <div class="stat"><span>Pontos</span><b id="statScore">0</b></div>
+    <div class="stat"><span>Combo</span><b id="statCombo">x0</b></div>
+    <div class="stat"><span>Vínculo</span><b id="statTrust">100%</b></div>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="progressFill"></i></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="board">
+    <section class="scene" aria-label="Paciente da vez">
+      <div class="roomTop">
+        <span class="roomTag" id="themeChip">🧠 Memória &amp; Histórico</span>
+        <span class="demandCount" id="demandCount">Demanda 1 de 8</span>
+      </div>
+      <div class="room">
+        <span class="plant" aria-hidden="true">🪴</span>
+        <div class="patientWrap">
+          <span class="patient" id="patientEmoji" aria-hidden="true">🧓</span>
+          <span class="couch" aria-hidden="true">🛋️</span>
+        </div>
+        <div class="bubble">
+          <p class="demand" id="demandText"></p>
+          <p class="hint" id="demandHint" hidden></p>
+        </div>
+      </div>
+      <div class="trustRow">
+        <span>Vínculo</span>
+        <div class="bar" aria-hidden="true"><i id="trustFill"></i></div>
+        <b id="trustPct">100%</b>
+      </div>
+      <div class="sceneActions">
+        <button class="btnPrimary" id="btnAnswer" type="button" disabled>Responder 💬</button>
+        <button class="btnGhost" id="btnNext" type="button" hidden>Próxima demanda ▶</button>
+      </div>
+    </section>
+
+    <section class="desk" aria-labelledby="deskTitle">
+      <div class="deskHead">
+        <h2 id="deskTitle">📚 Manual do terapeuta</h2>
+        <button class="hintBtn" id="btnHint" type="button">💡 Dica (-5)</button>
+      </div>
+      <p class="selInfo" id="selInfo" aria-live="polite">Nenhum serviço selecionado</p>
+      <div class="palette" id="palette"></div>
+      <div class="note" id="note">Escolha um serviço para ver o que ele faz.</div>
+    </section>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Leia a demanda com calma e escolha um serviço no manual.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">🛋️</span>
+      <h1 id="startTitle">Nuvem Psicólogo</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">Plantão na clínica: cada paciente chega com uma demanda e você responde com o serviço AWS que resolve o problema por trás dela. Sem cronômetro — a escuta tem o seu tempo.</p>
+    <h2>Duração da sessão</h2>
+    <div class="diffs" role="group" aria-label="Duração da sessão">
+      <button class="diff" type="button" data-len="6" aria-pressed="false">🐣 Leve <small>6 demandas</small></button>
+      <button class="diff" type="button" data-len="8" aria-pressed="true">🛋️ Padrão <small>8 demandas</small></button>
+      <button class="diff" type="button" data-len="10" aria-pressed="false">🌙 Intensa <small>10 demandas</small></button>
+    </div>
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Leia a demanda do paciente com calma: <b>não há cronômetro</b>.</li>
+      <li>Escolha um serviço no manual e clique em <b>Responder</b>.</li>
+      <li>Acerto aumenta pontos, combo e vínculo. Erro reduz o vínculo, mas a sessão continua.</li>
+      <li>Use a <b>💡 Dica</b> se travar: revela uma pista e custa 5 pontos.</li>
+    </ul>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar sessão ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="overlay hidden" id="resultScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="resTop">
+      <span class="bigEmoji" id="resEmoji" aria-hidden="true">🌟</span>
+      <h1 id="resTitle">Sessão concluída!</h1>
+      <div class="resScore" id="resScore">0 <small>pontos</small></div>
+    </div>
+    <div class="resGrid" id="resGrid"></div>
+    <details class="review" id="resReviewBox">
+      <summary id="resReviewSummary">Revisar demandas</summary>
+      <ul class="reviewList" id="resReview"></ul>
+    </details>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnRestart" type="button">Nova sessão 🔁</button>
+      <button class="btnGhost" id="btnHubResult" type="button">🏠 Voltar ao hub</button>
+      <button class="btnGhost" id="btnA11yResult" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= DADOS AWS ================= */
+const CATS = {
+  compute:{label:'Computação', css:'--compute'},
+  storage:{label:'Armazenamento', css:'--storage'},
+  database:{label:'Banco de dados', css:'--database'},
+  network:{label:'Rede', css:'--network'},
+  security:{label:'Segurança', css:'--security'},
+  management:{label:'Gerenciamento', css:'--management'},
+  integration:{label:'Integração', css:'--integration'},
+};
+
+const ING = {
+  ec2:{name:'EC2', icon:'🖥️', cat:'compute', role:'servidor virtual com controle total do sistema operacional'},
+  lambda:{name:'Lambda', icon:'⚡', cat:'compute', role:'executa código por evento sem servidor para administrar'},
+  s3:{name:'S3', icon:'📦', cat:'storage', role:'armazenamento de objetos durável e escalável'},
+  ebs:{name:'EBS', icon:'💾', cat:'storage', role:'disco em bloco ligado a uma instância EC2'},
+  efs:{name:'EFS', icon:'🗂️', cat:'storage', role:'sistema de arquivos compartilhado entre instâncias Linux'},
+  rds:{name:'RDS', icon:'🗄️', cat:'database', role:'banco relacional gerenciado (MySQL, PostgreSQL...)'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', cat:'database', role:'banco NoSQL chave-valor de baixa latência'},
+  cloudfront:{name:'CloudFront', icon:'🌐', cat:'network', role:'CDN com cache na borda, perto do usuário'},
+  route53:{name:'Route 53', icon:'🧭', cat:'network', role:'DNS gerenciado e registro de domínios'},
+  vpc:{name:'VPC', icon:'🕸️', cat:'network', role:'rede virtual isolada com sub-redes'},
+  elb:{name:'ELB', icon:'⚖️', cat:'network', role:'distribui tráfego entre vários alvos'},
+  apigw:{name:'API Gateway', icon:'🚪', cat:'network', role:'porta de entrada gerenciada para APIs HTTP'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', cat:'management', role:'ajusta a capacidade conforme a demanda'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', cat:'management', role:'métricas, logs e alarmes'},
+  sqs:{name:'SQS', icon:'📬', cat:'integration', role:'fila de mensagens para desacoplar'},
+  sns:{name:'SNS', icon:'📣', cat:'integration', role:'notificações pub/sub para vários assinantes'},
+  iam:{name:'IAM', icon:'🔐', cat:'security', role:'usuários, papéis e permissões'},
+  kms:{name:'KMS', icon:'🔑', cat:'security', role:'gerencia chaves de criptografia'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', cat:'management', role:'registra chamadas de API e ações de usuários'},
+  waf:{name:'WAF', icon:'🛡️', cat:'security', role:'filtra requisições HTTP maliciosas'},
+  shield:{name:'Shield', icon:'🚧', cat:'security', role:'proteção gerenciada contra ataques DDoS'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', cat:'security', role:'guarda e rotaciona senhas e chaves'},
+  athena:{name:'Athena', icon:'🔎', cat:'database', role:'consulta dados no S3 com SQL, sem servidor'},
+  kinesis:{name:'Kinesis', icon:'🌊', cat:'integration', role:'processa fluxos de dados em tempo real'},
+};
+
+/* ================= TEMAS ================= */
+const THEMES = {
+  memoria:{name:'Memória & Histórico', emoji:'🧠'},
+  limites:{name:'Privacidade & Limites', emoji:'🔐'},
+  sobrecarga:{name:'Ansiedade & Sobrecarga', emoji:'📈'},
+  vinculos:{name:'Comunicação & Vínculos', emoji:'💬'},
+  crises:{name:'Crises & Emergência', emoji:'🌙'},
+};
+
+/* ================= DEMANDAS ================= */
+const DEMANDS = [
+  /* Memória & Histórico */
+  {theme:'memoria', pet:'🧓', text:'Tenho medo de perder as fotos e as cartas da minha vida quando o computador quebrar. Elas precisam ficar guardadas para sempre.', answer:'s3', hint:'Pense em guardar arquivos de forma durável.', why:'O S3 guarda objetos (fotos, cartas, PDFs) de forma durável e escalável, sem depender de um servidor ligado.'},
+  {theme:'memoria', pet:'👩', text:'Meus cadernos de sessão precisam ser lidos e escritos por várias terapeutas ao mesmo tempo, como um arquivo compartilhado.', answer:'efs', hint:'Um arquivo em comum entre várias máquinas.', why:'O EFS é um sistema de arquivos compartilhado entre instâncias Linux, perfeito para várias pessoas acessarem os mesmos arquivos.'},
+  {theme:'memoria', pet:'🧑', text:'Meu histórico é enorme e eu queria consultá-lo com SQL, sem montar um banco novo só para isso.', answer:'athena', hint:'SQL direto sobre arquivos.', why:'O Athena consulta arquivos no S3 com SQL, sem servidor nem banco para administrar.'},
+  {theme:'memoria', pet:'👨', text:'As fichas dos pacientes precisam de um banco relacional com backup automático e integridade.', answer:'rds', hint:'Banco relacional gerenciado.', why:'O RDS é o banco relacional gerenciado: cuida de backup, atualização e integridade por você.'},
+  {theme:'memoria', pet:'👩‍🦰', text:'Quero registrar cada sessão por chave (ID do paciente) e consultar em milissegundos, mesmo com milhões de registros.', answer:'dynamodb', hint:'NoSQL chave-valor de baixa latência.', why:'O DynamoDB é NoSQL chave-valor de baixa latência, ideal para consultas por chave em alta escala.'},
+
+  /* Privacidade & Limites */
+  {theme:'limites', pet:'🧔', text:'Só eu e minha equipe podemos abrir os prontuários. Preciso de usuários, papéis e permissões.', answer:'iam', hint:'Identidade e permissões.', why:'O IAM gerencia usuários, papéis e permissões: cada pessoa acessa só o que pode.'},
+  {theme:'limites', pet:'👵', text:'As senhas do sistema e as chaves do banco precisam ficar num cofre e ser trocadas de tempos em tempos.', answer:'secretsmanager', hint:'Cofre de segredos com rotação.', why:'O Secrets Manager guarda senhas e chaves e faz a rotação automaticamente, sem segredo no código.'},
+  {theme:'limites', pet:'🧑‍🦱', text:'Meus áudios de sessão precisam ser criptografados com chaves que eu mesma controlo.', answer:'kms', hint:'Chaves de criptografia.', why:'O KMS cria e gerencia as chaves usadas para criptografar os dados em repouso.'},
+  {theme:'limites', pet:'👩', text:'Alguém está mandando requisições maliciosas para o meu site e eu quero filtrar o que chega.', answer:'waf', hint:'Filtro de requisições HTTP.', why:'O WAF filtra requisições HTTP maliciosas, como SQL injection e bots, antes de chegarem na aplicação.'},
+  {theme:'limites', pet:'👨', text:'Preciso saber quem abriu qual prontuário e quando, com um registro de todas as ações.', answer:'cloudtrail', hint:'Registro de ações e chamadas de API.', why:'O CloudTrail registra chamadas de API e ações de usuários, servindo de auditoria.'},
+
+  /* Ansiedade & Sobrecarga */
+  {theme:'sobrecarga', pet:'👩‍🦰', text:'Quando muita gente entra no site ao mesmo tempo, ele trava e eu surto. Preciso distribuir esse tráfego entre servidores.', answer:'elb', hint:'Distribuir tráfego entre alvos.', why:'O ELB distribui as requisições entre as instâncias, evitando que uma só receba todo o tráfego.'},
+  {theme:'sobrecarga', pet:'🧓', text:'Nos picos de agendamento, quero que o sistema cresça sozinho, sem eu ligar servidor no meio da crise.', answer:'autoscaling', hint:'Ajustar a capacidade conforme a demanda.', why:'O Auto Scaling adiciona ou remove instâncias conforme a carga, mantendo o serviço de pé.'},
+  {theme:'sobrecarga', pet:'🧑', text:'Quero enxergar erros, métricas e alarmes antes que virem uma crise.', answer:'cloudwatch', hint:'Métricas, logs e alarmes.', why:'O CloudWatch acompanha métricas e logs e dispara alarmes quando algo sai do esperado.'},
+  {theme:'sobrecarga', pet:'👨', text:'Preciso de um servidor virtual onde eu controle tudo, como uma sala que eu arrumo do meu jeito.', answer:'ec2', hint:'Servidor virtual com controle total.', why:'O EC2 é o servidor virtual: você escolhe o sistema operacional e configura a máquina como quiser.'},
+  {theme:'sobrecarga', pet:'👩', text:'Quando alguém agenda, quero que a confirmação seja gerada na hora, sem servidor para administrar.', answer:'lambda', hint:'Código por evento, sem servidor.', why:'O Lambda executa código sob demanda, disparado pelo evento do agendamento, sem servidor para gerenciar.'},
+
+  /* Comunicação & Vínculos */
+  {theme:'vinculos', pet:'👵', text:'Quero mandar um lembrete de consulta por e-mail e SMS para todos os pacientes inscritos de uma vez.', answer:'sns', hint:'Notificação pub/sub.', why:'O SNS publica a mensagem e entrega para todos os assinantes (e-mail, SMS...), desacoplando o envio.'},
+  {theme:'vinculos', pet:'🧔', text:'As mensagens dos pacientes chegam todas juntas e eu preciso respondê-las no meu ritmo, sem perder nenhuma.', answer:'sqs', hint:'Fila de mensagens.', why:'O SQS guarda as mensagens numa fila para o processamento acontecer no ritmo do consumidor.'},
+  {theme:'vinculos', pet:'👩', text:'Meu site precisa de um endereço fácil, tipo consultorio.nuvem.com, apontando para o lugar certo.', answer:'route53', hint:'DNS gerenciado.', why:'O Route 53 é o DNS gerenciado: resolve o nome bonito para o endereço real do servidor.'},
+  {theme:'vinculos', pet:'👨', text:'Meu aplicativo precisa de uma porta de entrada organizada para a API, com controle de acesso.', answer:'apigw', hint:'Porta de entrada para APIs.', why:'O API Gateway expõe e gerencia a API: rotas, autenticação e limites de uso.'},
+  {theme:'vinculos', pet:'🧑‍🦱', text:'Quero analisar em tempo real o que os pacientes escrevem no chat, como um fluxo contínuo de dados.', answer:'kinesis', hint:'Fluxo de dados em tempo real.', why:'O Kinesis processa fluxos de dados em tempo real, ideal para o que chega continuamente.'},
+
+  /* Crises & Emergência */
+  {theme:'crises', pet:'👩‍🦰', text:'Meu site sofreu um ataque e caiu no meio de um plantão. Preciso de proteção gerenciada contra DDoS.', answer:'shield', hint:'Proteção contra DDoS.', why:'O AWS Shield protege contra ataques DDoS de forma gerenciada, sem você montar defesa própria.'},
+  {theme:'crises', pet:'🧓', text:'Quero entregar as imagens e materiais das sessões rápido para pacientes de todo o país, sem travar.', answer:'cloudfront', hint:'Entrega perto do usuário.', why:'O CloudFront é a CDN da AWS: cacheia o conteúdo na borda e entrega mais perto do paciente.'},
+  {theme:'crises', pet:'👨', text:'A máquina que grava as sessões precisa de mais espaço em disco, ligado direto nela.', answer:'ebs', hint:'Disco em bloco preso a uma instância.', why:'O EBS é o disco em bloco ligado a uma instância EC2: dá para aumentar o armazenamento sem trocar o servidor.'},
+  {theme:'crises', pet:'👩', text:'Preciso isolar a rede da clínica, com sub-redes privadas, como uma sala de espera separada do consultório.', answer:'vpc', hint:'Rede virtual isolada.', why:'A VPC cria uma rede virtual isolada, com sub-redes e regras de tráfego próprias.'},
+  {theme:'crises', pet:'🧑', text:'Os comprovantes de pagamento das sessões precisam ficar guardados como arquivos duráveis.', answer:'s3', hint:'Armazenamento de objetos.', why:'O S3 guarda os comprovantes como objetos duráveis, com fácil recuperação depois.'},
+];
+
+DEMANDS.forEach((d, i) => {
+  d.id = d.theme + '-' + i;
+  if (!ING[d.answer]) throw new Error('Serviço desconhecido: ' + d.answer);
+  if (!THEMES[d.theme]) throw new Error('Tema desconhecido: ' + d.theme);
+});
+
+/* ================= UTIL ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.55, 'triangle', 0.012);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.8, 'sine', 0.014);
+      step++;
+    }, 520);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    correct: () => { tone(523.25, 0.14, 'sine', 0.03); tone(659.25, 0.2, 'sine', 0.03, 0.1); },
+    wrong: () => { tone(220, 0.18, 'triangle', 0.03); tone(174.61, 0.22, 'triangle', 0.03, 0.12); },
+    hint: () => tone(880, 0.1, 'sine', 0.025),
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.2, 'sine', 0.03, i * 0.13)),
+  };
+})();
+
+/* ================= ESTADO ================= */
+const state = {
+  running:false, length:8, session:[], idx:0, score:0, trust:100, combo:0, bestCombo:0,
+  correct:0, wrong:0, selected:null, answered:false, hinted:false, mistakes:[],
+};
+
+/* ================= ELEMENTOS ================= */
+const paletteEl = $('#palette');
+const msgEl = $('#msg');
+const hud = document.querySelector('.hud');
+const mainEl = $('#main');
+const startScreen = $('#startScreen');
+const resultScreen = $('#resultScreen');
+
+/* ================= MONTAGEM ================= */
+paletteEl.innerHTML = Object.keys(ING).map(id => {
+  const ing = ING[id];
+  return '<button class="svc cat-' + ing.cat + '" type="button" data-svc="' + id + '" aria-pressed="false" title="' + CATS[ing.cat].label + '">' +
+    '<span class="ico" aria-hidden="true">' + ing.icon + '</span><span class="dot" aria-hidden="true"></span>' + ing.name +
+  '</button>';
+}).join('');
+
+/* ================= RENDER ================= */
+function feedback(text, kind){
+  msgEl.textContent = text;
+  msgEl.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function renderHud(){
+  $('#statRound').textContent = Math.min(state.idx + 1, state.length) + '/' + state.length;
+  $('#statScore').textContent = state.score;
+  $('#statCombo').textContent = 'x' + state.combo;
+  $('#statTrust').textContent = state.trust + '%';
+  $('#progressFill').style.width = (state.idx / state.length * 100) + '%';
+  $('#trustFill').style.width = state.trust + '%';
+  $('#trustPct').textContent = state.trust + '%';
+}
+
+function renderSelection(){
+  $$('.svc').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.svc === state.selected)));
+  const info = $('#selInfo'), note = $('#note');
+  if (state.selected){
+    const ing = ING[state.selected];
+    info.textContent = 'Selecionado: ' + ing.name + ' · ' + CATS[ing.cat].label;
+    note.innerHTML = '<b>' + ing.icon + ' ' + ing.name + '</b> (' + CATS[ing.cat].label + '): ' + ing.role + '.';
+    $('#btnAnswer').disabled = state.answered;
+  } else {
+    info.textContent = 'Nenhum serviço selecionado';
+    note.textContent = 'Escolha um serviço para ver o que ele faz.';
+    $('#btnAnswer').disabled = true;
+  }
+}
+
+function renderDemand(){
+  const d = state.session[state.idx];
+  const t = THEMES[d.theme];
+  $('#themeChip').textContent = t.emoji + ' ' + t.name;
+  $('#demandCount').textContent = 'Demanda ' + (state.idx + 1) + ' de ' + state.length;
+  $('#patientEmoji').textContent = d.pet;
+  $('#demandText').textContent = d.text;
+  const hintEl = $('#demandHint');
+  hintEl.hidden = true; hintEl.textContent = '';
+  $('#btnAnswer').hidden = false;
+  $('#btnAnswer').disabled = true;
+  $('#btnNext').hidden = true;
+  state.selected = null; state.answered = false; state.hinted = false;
+  renderSelection();
+  renderHud();
+  mainEl.focus();
+}
+
+/* ================= AÇÕES ================= */
+function answer(){
+  if (!state.running || state.answered) return;
+  const d = state.session[state.idx];
+  if (!state.selected){
+    feedback('Escolha um serviço no manual antes de responder. 🛋️', 'warn');
+    return;
+  }
+  const svc = state.selected;
+
+  if (svc === d.answer){
+    const base = state.hinted ? 5 : 10;
+    const pts = base + state.combo * 2;
+    state.score += pts;
+    state.combo++;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.correct++;
+    state.trust = Math.min(100, state.trust + 3);
+    state.answered = true;
+    feedback('✅ ' + ING[svc].name + '! ' + d.why + ' (+' + pts + ')', 'ok');
+    sfx.correct();
+    $('#btnAnswer').hidden = true;
+    $('#btnNext').hidden = false;
+    $('#btnNext').focus();
+    renderHud();
+  } else {
+    state.score = Math.max(0, state.score - 5);
+    state.combo = 0;
+    state.wrong++;
+    state.trust = Math.max(0, state.trust - 12);
+    state.mistakes.push({demand:d, chosen:svc});
+    const cat = CATS[ING[d.answer].cat].label;
+    feedback('❌ ' + ING[svc].name + ' não é o foco aqui. A demanda pede algo de ' + cat + '. Tente outro. (-5)', 'bad');
+    sfx.wrong();
+    renderHud();
+    renderSelection();
+  }
+}
+
+function nextDemand(){
+  if (!state.running) return;
+  state.idx++;
+  if (state.idx >= state.length){ endSession(); return; }
+  renderDemand();
+  feedback('Próximo paciente, por favor. 🛋️', '');
+}
+
+function useHint(){
+  if (!state.running || state.answered) return;
+  if (state.hinted){ feedback('Você já usou a dica desta demanda.', 'warn'); return; }
+  state.hinted = true;
+  state.score = Math.max(0, state.score - 5);
+  const d = state.session[state.idx];
+  const hintEl = $('#demandHint');
+  hintEl.hidden = false;
+  hintEl.textContent = '💡 ' + d.hint;
+  sfx.hint();
+  renderHud();
+  feedback('💡 Dica revelada (-5 pontos).', 'warn');
+}
+
+/* ================= SESSÃO ================= */
+function startSession(length){
+  state.running = true;
+  state.length = length;
+  state.session = shuffle(DEMANDS.slice()).slice(0, length);
+  state.idx = 0; state.score = 0; state.trust = 100; state.combo = 0; state.bestCombo = 0;
+  state.correct = 0; state.wrong = 0; state.selected = null; state.answered = false;
+  state.hinted = false; state.mistakes = [];
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  renderDemand();
+  feedback('Sessão iniciada. Leia com calma e responda quando quiser. 🛋️', '');
+  sfx.unlock();
+  sfx.startMusic();
+}
+
+function endSession(){
+  state.running = false;
+  sfx.stopMusic();
+  sfx.win();
+  showResult();
+}
+
+function showResult(){
+  const total = Math.max(1, state.correct + state.wrong);
+  const acc = Math.round(state.correct / total * 100);
+  const emoji = acc >= 80 ? '🏆' : acc >= 60 ? '🌟' : '🌱';
+  const title = acc >= 80 ? 'Escuta impecável!' : acc >= 60 ? 'Boa escuta!' : 'Sessão de aprendizado';
+  $('#resEmoji').textContent = emoji;
+  $('#resTitle').textContent = title;
+  $('#resScore').innerHTML = state.score + ' <small>pontos</small>';
+  $('#resGrid').innerHTML =
+    '<div><b>' + state.correct + '</b><span>Acertos</span></div>' +
+    '<div><b>' + state.wrong + '</b><span>Erros</span></div>' +
+    '<div><b>x' + state.bestCombo + '</b><span>Combo máx.</span></div>' +
+    '<div><b>' + state.trust + '%</b><span>Vínculo</span></div>';
+
+  const seen = new Set(), review = [];
+  state.mistakes.forEach(m => {
+    if (!seen.has(m.demand.id)){ seen.add(m.demand.id); review.push(m); }
+  });
+  const box = $('#resReviewBox');
+  if (review.length){
+    box.hidden = false;
+    $('#resReviewSummary').textContent = 'Revisar demandas (' + review.length + ')';
+    $('#resReview').innerHTML = review.slice(0, 8).map(m => {
+      const d = m.demand, ing = ING[d.answer], t = THEMES[d.theme];
+      return '<li>' +
+        '<b>' + ing.icon + ' ' + ing.name + '</b><span class="tag">' + t.emoji + ' ' + t.name + '</span>' +
+        '<p>“' + d.text + '”</p>' +
+        '<p class="why">' + d.why + '</p>' +
+        '<small>Você tentou ' + ING[m.chosen].name + '.</small>' +
+      '</li>';
+    }).join('');
+  } else {
+    box.hidden = true;
+  }
+  resultScreen.classList.remove('hidden');
+  $('#btnRestart').focus();
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  hud.inert = true;
+  mainEl.inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  hud.inert = false;
+  mainEl.inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= EVENTOS ================= */
+paletteEl.addEventListener('click', e => {
+  const btn = e.target.closest('.svc');
+  if (!btn || state.answered) return;
+  state.selected = state.selected === btn.dataset.svc ? null : btn.dataset.svc;
+  sfx.click();
+  renderSelection();
+});
+
+$('#btnAnswer').addEventListener('click', answer);
+$('#btnNext').addEventListener('click', nextDemand);
+$('#btnHint').addEventListener('click', useHint);
+$('#btnHub').addEventListener('click', goHub);
+$('#btnHubResult').addEventListener('click', goHub);
+
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+
+$$('.diff').forEach(btn => btn.addEventListener('click', () => {
+  $$('.diff').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  sfx.click();
+}));
+$('#btnStart').addEventListener('click', () => {
+  const d = document.querySelector('.diff[aria-pressed="true"]');
+  startSession(Number(d ? d.dataset.len : 8));
+});
+$('#btnRestart').addEventListener('click', () => startSession(state.length));
+
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yResult').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+$('#demandText').textContent = 'Escolha a duração e comece a sessão.';
+$('#demandCount').textContent = 'Aguardando início';
+renderHud();
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

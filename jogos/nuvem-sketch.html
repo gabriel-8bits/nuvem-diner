@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Sketch · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f2f4ef; --panel:#fffef9; --panel2:#edf3ee; --ink:#20302a; --muted:#6b7d72; --line:#d5e2d2;
+    --green:#5fd3a6; --blue:#6db3f2; --yellow:#ffd166; --pink:#ff8fb1; --purple:#b58cf2; --red:#ef6a6a;
+    --paper:#fffdf6;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #e0f0e6 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #efe6f8 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--yellow); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(242,244,239,.93); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--yellow); color:var(--ink); border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--green)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+  .progress{height:5px; margin-top:8px; background:#dbe8d8; border-radius:99px 99px 0 0; overflow:hidden}
+  .progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--green),var(--purple)); transition:width .25s}
+
+  /* ---------- LAYOUT ---------- */
+  main{max-width:1180px; margin:0 auto; padding:14px 16px 22px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+  .board{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:12px; align-items:start}
+
+  /* ---------- QUADRO ---------- */
+  .canvasPanel{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px; box-shadow:0 8px 22px rgba(70,90,70,.07)}
+  .canvasTop{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:9px}
+  .canvasTop h2{font-size:13.5px}
+  .guideTag{margin-left:auto; font-size:10px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:3px 9px}
+  .canvasWrap{position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:var(--paper)}
+  canvas#board{display:block; width:100%; aspect-ratio:1/1; height:auto; touch-action:none; cursor:crosshair}
+  .tools{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px}
+  .toolGroup{display:flex; gap:4px; align-items:center; background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:3px 6px}
+  .toolGroup span{font-size:9px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-right:2px}
+  .swatch{width:32px; height:32px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0}
+  .swatch[aria-pressed="true"]{border-color:var(--ink); transform:scale(1.1)}
+  .sizeBtn{width:34px; height:34px; border-radius:7px; border:1px solid transparent; background:transparent; cursor:pointer; display:grid; place-items:center}
+  .sizeBtn[aria-pressed="true"]{border-color:var(--ink); background:#fff}
+  .sizeBtn i{display:block; border-radius:50%; background:var(--ink)}
+  .toolBtn{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:9px; padding:6px 10px; min-height:32px; font-size:11px; font-weight:900; cursor:pointer;
+  }
+  .toolBtn:hover{border-color:var(--green)}
+  .toolBtn[aria-pressed="true"]{background:#dff3ee; border-color:var(--green)}
+
+  /* ---------- LATERAL ---------- */
+  .side{display:flex; flex-direction:column; gap:10px; min-width:0}
+  .promptCard{background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--yellow); border-radius:14px; padding:12px 14px}
+  .chTag{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .promptCard h2{font-size:22px; margin:3px 0 4px; letter-spacing:-.3px}
+  .chBrief{font-size:12.5px; line-height:1.45; color:var(--muted); font-weight:650}
+  .chHint{margin-top:7px; font-size:11.5px; line-height:1.4; color:#8a5a00; font-weight:800}
+
+  .aiBox{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px; min-height:120px}
+  .aiIdle{display:flex; gap:9px; align-items:flex-start; color:var(--muted); font-size:12px; line-height:1.45}
+  .aiIdle .bot{font-size:24px; line-height:1}
+  .aiResult{display:flex; flex-direction:column; gap:8px}
+  .aiScoreLine{display:flex; align-items:baseline; gap:6px}
+  .aiScoreLine b{font-size:40px; letter-spacing:-1.5px; line-height:1}
+  .aiScoreLine .pct{font-size:15px; font-weight:900; color:var(--muted)}
+  .aiScoreLine .robot{margin-left:auto; font-size:22px}
+  .aiVerdict{font-size:12.5px; font-weight:800; line-height:1.4}
+  .aiNotes{margin:0; padding-left:16px; font-size:11.5px; line-height:1.55; color:var(--muted)}
+  .aiNotes b{color:var(--ink)}
+  .archPalette{
+    display:flex; flex-wrap:wrap; gap:6px; max-height:172px; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:9px;
+  }
+  .nodeChip{
+    display:flex; align-items:center; gap:5px; cursor:pointer; min-height:32px;
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:8px; padding:6px 9px; font-size:11px; font-weight:800;
+  }
+  .nodeChip:hover{border-color:var(--green)}
+  .nodeChip .ico{font-size:14px}
+  .refReveal{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px}
+  .refReveal canvas{width:74px; height:74px; border-radius:8px; background:#fff}
+  .refReveal .refTxt{font-size:11px; line-height:1.35; color:var(--muted)}
+  .refReveal .refTxt b{display:block; font-size:13px; color:var(--ink)}
+  .refReveal .refTxt span{display:block; margin-top:2px; font-weight:700}
+
+  .sideActions{display:flex; gap:8px; flex-wrap:wrap}
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 20px; cursor:pointer;
+    background:var(--green); color:#10261b; font-weight:900; font-size:13.5px;
+    box-shadow:0 6px 16px rgba(95,211,166,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.04)}
+  .btnPrimary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:10px 14px; cursor:pointer; font-weight:800; font-size:12.5px;
+  }
+  .btnGhost:hover{border-color:var(--green)}
+  .btnGhost:disabled{opacity:.45; cursor:not-allowed}
+
+  .msg{
+    min-height:38px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--green); color:#1f6b4e}
+  .msg.bad{border-left-color:#e0607c; color:#a1263c}
+  .msg.warn{border-left-color:var(--yellow); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,45,35,.5); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,50,35,.3);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--yellow); color:var(--ink); border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .modeRow{display:flex; gap:8px; flex-wrap:wrap}
+  .modeBtn{
+    flex:1; min-width:180px; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:12px; padding:10px 13px; font-weight:900; font-size:13.5px; cursor:pointer; text-align:left;
+  }
+  .modeBtn small{font-weight:700; color:var(--muted); font-size:10.5px}
+  .modeBtn[aria-pressed="true"]{border-color:var(--green); background:#dff0e5}
+  .noteSmall{font-size:11px; color:var(--muted); margin-top:8px; line-height:1.45}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+
+  /* ---------- RESULTADO ---------- */
+  .resTop{text-align:center; margin-bottom:14px}
+  .resTop .bigEmoji{font-size:58px; display:block; line-height:1.1}
+  .resTop h1{font-size:26px; margin:2px 0 4px}
+  .resScore{font-size:52px; font-weight:900; letter-spacing:-2px; line-height:1}
+  .resScore small{font-size:14px; letter-spacing:0; color:var(--muted); font-weight:800}
+  .resGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0}
+  .resGrid div{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:9px; text-align:center}
+  .resGrid b{display:block; font-size:19px}
+  .resGrid span{font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  .reviewList{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .reviewList li{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px 11px; font-size:12px}
+  .reviewList li .rName{flex:1; min-width:0; font-weight:800}
+  .reviewList li .rScore{font-weight:900; color:var(--muted)}
+  .reviewList li .rBar{width:90px; height:8px; background:#dbe8d8; border-radius:99px; overflow:hidden}
+  .reviewList li .rBar i{display:block; height:100%; background:linear-gradient(90deg,var(--red),var(--yellow),var(--green))}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--green); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --green:#8cf0c0; --blue:#9cc7ff; --pink:#ffb0c6; --yellow:#ffe08a; --purple:#cdb4ff; --red:#ff9b9b;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast canvas#board{filter:contrast(1.15) brightness(1.02)}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.bad{color:#ffb3c2}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-big .chBrief{font-size:15px} .a11y-big .aiNotes{font-size:13px} .a11y-big .msg{font-size:14px}
+  .a11y-big .rules{font-size:13.5px} .a11y-big .promptCard h2{font-size:26px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:900px){
+    .board{grid-template-columns:1fr}
+    .side{order:2}
+  }
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .canvasPanel{padding:9px}
+    .tools{gap:7px}
+    .toolBtn{font-size:10px; padding:6px 8px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+    .resGrid{grid-template-columns:repeat(2,1fr)}
+    .resScore{font-size:44px}
+    .promptCard h2{font-size:20px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o quadro</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">🎨 Nuvem Sketch <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Desafio</span><b id="statRound">1/6</b></div>
+    <div class="stat"><span>Pontos</span><b id="statScore">0</b></div>
+    <div class="stat"><span>Combo</span><b id="statCombo">x0</b></div>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="progressFill"></i></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="board">
+    <section class="canvasPanel" aria-label="Quadro de desenho">
+      <div class="canvasTop">
+        <h2 id="boardTitle">📝 Quadro em branco</h2>
+        <span class="guideTag" id="guideTag">Molde visível</span>
+      </div>
+      <div class="canvasWrap">
+        <canvas id="board" width="560" height="560" role="img"
+          aria-label="Quadro em branco para desenhar o ícone do serviço. Use o mouse, o dedo ou uma caneta. A avaliação compara seu traço ao ícone de referência."></canvas>
+      </div>
+      <div class="tools" id="iconTools">
+        <div class="toolGroup" role="group" aria-label="Cor do traço">
+          <span>Cor</span>
+          <button class="swatch" type="button" data-color="#20302a" style="background:#20302a" aria-pressed="true" aria-label="Preto"></button>
+          <button class="swatch" type="button" data-color="#ff9f1c" style="background:#ff9f1c" aria-pressed="false" aria-label="Laranja"></button>
+          <button class="swatch" type="button" data-color="#4fb3a3" style="background:#4fb3a3" aria-pressed="false" aria-label="Verde-água"></button>
+          <button class="swatch" type="button" data-color="#e58fa6" style="background:#e58fa6" aria-pressed="false" aria-label="Rosa"></button>
+          <button class="swatch" type="button" data-color="#6d8fd6" style="background:#6d8fd6" aria-pressed="false" aria-label="Azul"></button>
+        </div>
+        <div class="toolGroup" role="group" aria-label="Espessura do traço">
+          <span>Pincel</span>
+          <button class="sizeBtn" type="button" data-size="3" aria-pressed="false" aria-label="Fino"><i style="width:4px;height:4px"></i></button>
+          <button class="sizeBtn" type="button" data-size="6" aria-pressed="true" aria-label="Médio"><i style="width:8px;height:8px"></i></button>
+          <button class="sizeBtn" type="button" data-size="12" aria-pressed="false" aria-label="Grosso"><i style="width:13px;height:13px"></i></button>
+        </div>
+        <button class="toolBtn" id="btnUndo" type="button">↶ Desfazer</button>
+        <button class="toolBtn" id="btnClear" type="button">🧹 Limpar</button>
+        <button class="toolBtn" id="btnGuide" type="button" aria-pressed="true">👁️ Molde</button>
+      </div>
+      <div class="tools" id="archTools" hidden>
+        <button class="toolBtn" id="btnLink" type="button" aria-pressed="false">🔗 Conectar</button>
+        <button class="toolBtn" id="btnRemove" type="button" aria-pressed="false">🗑️ Apagar nó</button>
+        <button class="toolBtn" id="btnArchUndo" type="button">↶ Desfazer</button>
+        <button class="toolBtn" id="btnArchClear" type="button">🧹 Limpar</button>
+      </div>
+    </section>
+
+    <section class="side" aria-label="Desafio e avaliação">
+      <div class="promptCard">
+        <span class="chTag" id="chTag">Desafio 1 de 6</span>
+        <h2 id="chName">S3</h2>
+        <p class="chBrief" id="chBrief"></p>
+        <p class="chHint" id="chHint" hidden></p>
+      </div>
+
+      <div class="archPalette" id="archPalette" hidden aria-label="Serviços para adicionar ao diagrama"></div>
+
+      <div class="aiBox" aria-live="polite">
+        <div class="aiIdle" id="aiIdle"><span class="bot" aria-hidden="true">🤖</span><span>A IA vai avaliar seu traço quando você terminar. Desenhe com calma.</span></div>
+        <div class="aiResult" id="aiResult" hidden>
+          <div class="aiScoreLine"><b id="aiScore">0</b><span class="pct">%</span><span class="robot" aria-hidden="true">🤖</span></div>
+          <p class="aiVerdict" id="aiVerdict"></p>
+          <ul class="aiNotes" id="aiNotes"></ul>
+          <div class="refReveal">
+            <canvas id="refCanvas" width="120" height="120" aria-hidden="true"></canvas>
+            <div class="refTxt"><b id="refName"></b><span id="refDetail"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sideActions">
+        <button class="btnPrimary" id="btnEval" type="button">🤖 Avaliar desenho</button>
+        <button class="btnGhost" id="btnHint" type="button">💡 Dica (-5)</button>
+        <button class="btnGhost" id="btnNextCh" type="button" hidden>Próximo desafio ▶</button>
+        <button class="btnGhost" id="btnSkip" type="button">Pular</button>
+      </div>
+    </section>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Desenhe o ícone do serviço no quadro. A IA avalia quando você terminar.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">🎨</span>
+      <h1 id="startTitle">Nuvem Sketch</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">Quadro em branco, um serviço por desafio: desenhe o ícone como puder e a IA de traço avalia a semelhança com a referência, dá uma nota e diz o que faltou.</p>
+    <h2>Modo de jogo</h2>
+    <div class="modeRow" role="group" aria-label="Modo de jogo">
+      <button class="modeBtn" type="button" data-mode="icon" aria-pressed="true">✏️ Ícone <small>desenhe o serviço e a IA avalia o traço</small></button>
+      <button class="modeBtn" type="button" data-mode="arch" aria-pressed="false">🏗️ Arquitetura <small>monte o diagrama e a IA avalia a solução</small></button>
+    </div>
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Leia o <b>nome do serviço</b> e a descrição do ícone.</li>
+      <li>Desenhe no quadro com mouse, dedo ou caneta. Use <b>↶ Desfazer</b> e <b>🧹 Limpar</b> à vontade.</li>
+      <li>Clique em <b>🤖 Avaliar desenho</b>: a IA compara seu traço ao molde e dá uma nota de 0 a 100%.</li>
+      <li>O <b>molde</b> pode ser ocultado no botão 👁️ para um desafio extra.</li>
+      <li>São <b>6 desafios</b> por sessão. Sem cronômetro.</li>
+    </ul>
+    <p class="noteSmall">🤖 A avaliação é feita no seu navegador por um algoritmo de semelhança de traço (sobreposição e cobertura do desenho em relação ao ícone de referência). Não é um modelo de linguagem: é uma IA local, simples e transparente.</p>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar a desenhar ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="overlay hidden" id="resultScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="resTop">
+      <span class="bigEmoji" id="resEmoji" aria-hidden="true">🏆</span>
+      <h1 id="resTitle">Sessão de desenho concluída!</h1>
+      <div class="resScore" id="resScore">0 <small>pontos</small></div>
+    </div>
+    <div class="resGrid" id="resGrid"></div>
+    <ul class="reviewList" id="resReview"></ul>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnRestart" type="button">Nova sessão 🔁</button>
+      <button class="btnGhost" id="btnSwitchMode" type="button">🔀 Trocar modo</button>
+      <button class="btnGhost" id="btnHubResult" type="button">🏠 Voltar ao hub</button>
+      <button class="btnGhost" id="btnA11yResult" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= SERVIÇOS ================= */
+const SVC = {
+  ec2:{name:'EC2', icon:'🖥️'}, lambda:{name:'Lambda', icon:'⚡'}, s3:{name:'S3', icon:'📦'},
+  ebs:{name:'EBS', icon:'💾'}, efs:{name:'EFS', icon:'🗂️'}, rds:{name:'RDS', icon:'🗄️'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️'}, cloudfront:{name:'CloudFront', icon:'🌐'}, route53:{name:'Route 53', icon:'🧭'},
+  vpc:{name:'VPC', icon:'🕸️'}, elb:{name:'ELB', icon:'⚖️'}, apigw:{name:'API Gateway', icon:'🚪'},
+  autoscaling:{name:'Auto Scaling', icon:'📈'}, cloudwatch:{name:'CloudWatch', icon:'📊'}, sqs:{name:'SQS', icon:'📬'},
+  sns:{name:'SNS', icon:'📣'}, iam:{name:'IAM', icon:'🔐'}, kms:{name:'KMS', icon:'🔑'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾'}, waf:{name:'WAF', icon:'🛡️'}, shield:{name:'Shield', icon:'🚧'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️'}, athena:{name:'Athena', icon:'🔎'}, kinesis:{name:'Kinesis', icon:'🌊'},
+};
+
+/* ================= REFERÊNCIAS (espaço 100x100) ================= */
+const REFS = {
+  s3(c){
+    c.beginPath(); c.ellipse(50, 22, 26, 9, 0, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(24, 22); c.lineTo(32, 80);
+    c.quadraticCurveTo(50, 92, 68, 80); c.lineTo(76, 22); c.stroke();
+    c.beginPath(); c.ellipse(50, 80, 18, 8, 0, 0, Math.PI); c.stroke();
+  },
+  ec2(c){
+    c.strokeRect(24, 20, 52, 60);
+    c.beginPath(); c.moveTo(24, 40); c.lineTo(76, 40); c.moveTo(24, 60); c.lineTo(76, 60); c.stroke();
+    c.beginPath(); c.arc(34, 30, 3.2, 0, 7); c.stroke();
+    c.beginPath(); c.arc(34, 50, 3.2, 0, 7); c.stroke();
+    c.beginPath(); c.arc(34, 70, 3.2, 0, 7); c.stroke();
+  },
+  lambda(c){
+    c.beginPath(); c.moveTo(64, 18); c.lineTo(38, 82); c.stroke();
+    c.beginPath(); c.moveTo(38, 18); c.lineTo(54, 48); c.lineTo(66, 82); c.stroke();
+  },
+  rds(c){
+    c.beginPath(); c.ellipse(50, 24, 24, 8, 0, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(26, 24); c.lineTo(26, 76); c.moveTo(74, 24); c.lineTo(74, 76); c.stroke();
+    c.beginPath(); c.ellipse(50, 40, 24, 8, 0, 0, Math.PI); c.stroke();
+    c.beginPath(); c.ellipse(50, 76, 24, 8, 0, 0, Math.PI); c.stroke();
+  },
+  iam(c){
+    c.beginPath(); c.arc(34, 50, 13, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(47, 50); c.lineTo(80, 50); c.stroke();
+    c.beginPath(); c.moveTo(70, 50); c.lineTo(70, 63); c.moveTo(80, 50); c.lineTo(80, 60); c.stroke();
+  },
+  sqs(c){
+    c.strokeRect(20, 30, 60, 40);
+    c.beginPath(); c.moveTo(20, 30); c.lineTo(50, 54); c.lineTo(80, 30); c.stroke();
+  },
+  cloudfront(c){
+    c.beginPath(); c.arc(50, 50, 28, 0, 7); c.stroke();
+    c.beginPath(); c.ellipse(50, 50, 12, 28, 0, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(22, 50); c.lineTo(78, 50); c.stroke();
+  },
+  shield(c){
+    c.beginPath();
+    c.moveTo(50, 18); c.lineTo(78, 28); c.lineTo(74, 58);
+    c.quadraticCurveTo(66, 78, 50, 86);
+    c.quadraticCurveTo(34, 78, 26, 58);
+    c.lineTo(22, 28); c.closePath(); c.stroke();
+  },
+  cloudwatch(c){
+    c.beginPath(); c.moveTo(22, 20); c.lineTo(22, 80); c.lineTo(82, 80); c.stroke();
+    c.beginPath(); c.moveTo(30, 68); c.lineTo(44, 52); c.lineTo(56, 60); c.lineTo(72, 34); c.stroke();
+    c.beginPath(); c.arc(44, 52, 3, 0, 7); c.stroke();
+    c.beginPath(); c.arc(72, 34, 3, 0, 7); c.stroke();
+  },
+  sns(c){
+    c.beginPath(); c.moveTo(26, 44); c.lineTo(62, 26); c.lineTo(62, 74); c.lineTo(26, 56); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(32, 56); c.lineTo(38, 74); c.lineTo(46, 71); c.lineTo(42, 54); c.stroke();
+    c.beginPath(); c.arc(68, 50, 12, -0.8, 0.8); c.stroke();
+    c.beginPath(); c.arc(68, 50, 20, -0.8, 0.8); c.stroke();
+  },
+};
+
+/* ================= DESAFIOS ================= */
+const POOL = [
+  {svc:'s3', brief:'Desenhe um balde: elipse no topo, lados inclinados e base arredondada.', hint:'Comece pela elipse de cima e desça os dois lados.'},
+  {svc:'ec2', brief:'Desenhe um servidor: retângulo alto, duas linhas horizontais e luzinhas à esquerda.', hint:'Um retângulo com três andares e bolinhas.'},
+  {svc:'lambda', brief:'Desenhe a letra grega λ: duas diagonais que se cruzam, uma perna descendo.', hint:'Parece um “y” invertido com uma perna longa.'},
+  {svc:'rds', brief:'Desenhe um cilindro de banco de dados: elipse no topo, laterais retas e elipse na base.', hint:'Elipse em cima, duas linhas verticais e uma curva embaixo.'},
+  {svc:'iam', brief:'Desenhe uma chave: argola redonda à esquerda e haste com dentes à direita.', hint:'Um círculo com um cabo comprido saindo dele.'},
+  {svc:'sqs', brief:'Desenhe um envelope: retângulo com a aba em V no centro.', hint:'Retângulo e duas linhas formando um V no meio.'},
+  {svc:'cloudfront', brief:'Desenhe um globo: círculo com uma elipse vertical e a linha do equador.', hint:'Círculo principal + uma “lente” vertical + linha horizontal.'},
+  {svc:'shield', brief:'Desenhe um escudo: topo largo, lados descendo e ponta arredondada embaixo.', hint:'Comece no topo, alargue e feche numa ponta suave.'},
+  {svc:'cloudwatch', brief:'Desenhe um gráfico: eixos em L e uma linha subindo com dois pontos.', hint:'Um L grande e uma linha em zigue-zague crescente.'},
+  {svc:'sns', brief:'Desenhe um megafone: cone à esquerda e ondas de som à direita.', hint:'Um triângulo deitado com arcos do lado direito.'},
+];
+
+/* ================= DESAFIOS DE ARQUITETURA ================= */
+const ARCHS = [
+  {
+    title:'Loja online que aguenta picos',
+    brief:'Monte: CDN para as imagens, balanceador de carga, servidor de aplicação e banco relacional.',
+    required:['cloudfront', 'elb', 'ec2', 'rds'],
+    links:[['cloudfront', 'elb'], ['elb', 'ec2'], ['ec2', 'rds']],
+    ref:'CloudFront → ELB → EC2 → RDS',
+    hint:'Comece pela borda: o cliente bate no CloudFront, que entrega ao balanceador e ao servidor; o servidor fala com o banco.',
+  },
+  {
+    title:'App serverless com fila',
+    brief:'Monte: porta de entrada da API, função sem servidor, fila de mensagens e banco NoSQL.',
+    required:['apigw', 'lambda', 'sqs', 'dynamodb'],
+    links:[['apigw', 'lambda'], ['lambda', 'sqs'], ['lambda', 'dynamodb']],
+    ref:'API Gateway → Lambda → SQS / DynamoDB',
+    hint:'A API chama a função; a função grava no banco e enfileira o processamento assíncrono.',
+  },
+  {
+    title:'Pipeline de eventos do S3',
+    brief:'Monte: bucket de arquivos, função que processa o evento, tópico de avisos e fila para desacoplar.',
+    required:['s3', 'lambda', 'sns', 'sqs'],
+    links:[['s3', 'lambda'], ['lambda', 'sns'], ['sns', 'sqs']],
+    ref:'S3 → Lambda → SNS → SQS',
+    hint:'O arquivo no S3 dispara a função; ela publica no SNS, que distribui para a fila SQS.',
+  },
+  {
+    title:'Site seguro e monitorado',
+    brief:'Monte: DNS, firewall de aplicação, CDN, balanceador e monitoramento.',
+    required:['route53', 'waf', 'cloudfront', 'elb', 'cloudwatch'],
+    links:[['route53', 'cloudfront'], ['waf', 'cloudfront'], ['cloudfront', 'elb'], ['elb', 'cloudwatch']],
+    ref:'Route 53 + WAF → CloudFront → ELB → CloudWatch',
+    hint:'O DNS aponta para a borda; o WAF protege a entrada; a CDN entrega ao balanceador; o CloudWatch observa o balanceador.',
+  },
+];
+
+/* ================= UTIL ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.5, 'triangle', 0.011);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.75, 'sine', 0.013);
+      step++;
+    }, 500);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    stroke: () => tone(300, 0.03, 'triangle', 0.008),
+    correct: () => [523.25, 659.25].forEach((f, i) => tone(f, 0.14, 'sine', 0.03, i * 0.09)),
+    mid: () => tone(440, 0.16, 'triangle', 0.03),
+    wrong: () => { tone(220, 0.18, 'triangle', 0.03); tone(174.61, 0.22, 'triangle', 0.03, 0.12); },
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'sine', 0.03, i * 0.12)),
+  };
+})();
+
+/* ================= CANVAS ================= */
+const CW = 560, CH = 560;
+const cv = $('#board');
+const ctx = cv.getContext('2d');
+(function setupCanvas(){
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = CW * dpr;
+  cv.height = CH * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+})();
+
+/* ================= ESTADO ================= */
+const state = {
+  started:false, idx:0, length:6, score:0, combo:0, bestCombo:0,
+  mode:'icon',
+  challenges:[], strokes:[], current:null,
+  archNodes:[], archEdges:[], archTool:'move', pendingNode:null, archDrag:null, history:[],
+  color:'#20302a', size:6, guide:true, evaluated:false, hinted:false,
+  results:[],
+};
+
+/* ================= HUD ================= */
+function msg(text, kind){
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+function renderHud(){
+  $('#statRound').textContent = Math.min(state.idx + 1, state.length) + '/' + state.length;
+  $('#statScore').textContent = state.score;
+  $('#statCombo').textContent = 'x' + state.combo;
+  $('#progressFill').style.width = (state.idx / state.length * 100) + '%';
+}
+
+/* ================= DESENHO ================= */
+function drawRefScaled(c, svc, size, pad){
+  c.save();
+  c.translate(pad, pad);
+  c.scale((size - pad * 2) / 100, (size - pad * 2) / 100);
+  REFS[svc](c);
+  c.restore();
+}
+
+function drawStroke(c, s){
+  c.strokeStyle = s.color;
+  c.fillStyle = s.color;
+  c.lineWidth = s.size;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  if (s.points.length === 1){
+    c.beginPath();
+    c.arc(s.points[0].x, s.points[0].y, s.size / 2, 0, 7);
+    c.fill();
+    return;
+  }
+  c.beginPath();
+  s.points.forEach((p, i) => { if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); });
+  c.stroke();
+}
+
+/* ---- quadro: ícone ou arquitetura ---- */
+const NODE_W = 128, NODE_H = 62;
+
+function redraw(){
+  if (state.mode === 'arch'){ drawArchBoard(); return; }
+  ctx.clearRect(0, 0, CW, CH);
+  ctx.fillStyle = '#fffdf6';
+  ctx.fillRect(0, 0, CW, CH);
+
+  ctx.strokeStyle = '#eef2ea';
+  ctx.lineWidth = 1;
+  for (let x = 40; x < CW; x += 40){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CH); ctx.stroke(); }
+  for (let y = 40; y < CH; y += 40){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CW, y); ctx.stroke(); }
+
+  if (state.guide && state.challenges.length && state.idx < state.challenges.length && state.mode === 'icon'){
+    ctx.save();
+    ctx.globalAlpha = .2;
+    ctx.strokeStyle = '#4a6b7a';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 7]);
+    drawRefScaled(ctx, state.challenges[state.idx].svc, CW, 80);
+    ctx.restore();
+  }
+
+  state.strokes.forEach(s => drawStroke(ctx, s));
+  if (state.current) drawStroke(ctx, state.current);
+}
+
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawNode(n){
+  const x = n.x - NODE_W / 2, y = n.y - NODE_H / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(30,50,40,.18)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  ctx.fillStyle = '#fff';
+  roundRect(x, y, NODE_W, NODE_H, 12);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = state.pendingNode === n ? '#ff9f1c' : '#9dc4b1';
+  ctx.lineWidth = state.pendingNode === n ? 3 : 2;
+  roundRect(x, y, NODE_W, NODE_H, 12);
+  ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.font = '22px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  ctx.fillText(SVC[n.svc].icon, x + 12, n.y);
+  ctx.fillStyle = '#20302a';
+  ctx.font = '800 11px "Segoe UI", sans-serif';
+  ctx.fillText(SVC[n.svc].name, x + 42, n.y + 1);
+}
+
+function drawArrow(a, b){
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d, uy = dy / d;
+  const x1 = a.x + ux * 72, y1 = a.y + uy * 44;
+  const x2 = b.x - ux * 72, y2 = b.y - uy * 44;
+  ctx.strokeStyle = '#5a6f63';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.fillStyle = '#5a6f63';
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 12 * Math.cos(ang - 0.45), y2 - 12 * Math.sin(ang - 0.45));
+  ctx.lineTo(x2 - 12 * Math.cos(ang + 0.45), y2 - 12 * Math.sin(ang + 0.45));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawArchBoard(){
+  ctx.clearRect(0, 0, CW, CH);
+  ctx.fillStyle = '#fffdf6';
+  ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = '#dbe6dc';
+  for (let x = 28; x < CW; x += 28) for (let y = 28; y < CH; y += 28){
+    ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill();
+  }
+  state.archEdges.forEach(edge => {
+    const a = state.archNodes.find(n => n.svc === edge.a);
+    const b = state.archNodes.find(n => n.svc === edge.b);
+    if (a && b) drawArrow(a, b);
+  });
+  if (state.pendingNode){
+    ctx.strokeStyle = '#ff9f1c';
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(state.pendingNode.x, state.pendingNode.y, 48, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  state.archNodes.forEach(n => drawNode(n));
+}
+
+function nodeAt(x, y){
+  for (let i = state.archNodes.length - 1; i >= 0; i--){
+    const n = state.archNodes[i];
+    if (Math.abs(x - n.x) <= NODE_W / 2 && Math.abs(y - n.y) <= NODE_H / 2) return n;
+  }
+  return null;
+}
+
+function toLogical(e){
+  const r = cv.getBoundingClientRect();
+  return {x:(e.clientX - r.left) * (CW / r.width), y:(e.clientY - r.top) * (CH / r.height)};
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (!state.started || state.evaluated) return;
+  e.preventDefault();
+  const p = toLogical(e);
+  if (state.mode === 'arch'){ archPointerDown(e, p); return; }
+  cv.setPointerCapture(e.pointerId);
+  state.current = {color:state.color, size:state.size, points:[p]};
+  redraw();
+});
+cv.addEventListener('pointermove', e => {
+  if (state.mode === 'arch'){ archPointerMove(e); return; }
+  if (!state.current) return;
+  const p = toLogical(e);
+  const pts = state.current.points;
+  const last = pts[pts.length - 1];
+  if (Math.hypot(p.x - last.x, p.y - last.y) < 2) return;
+  pts.push(p);
+  const c = ctx;
+  c.strokeStyle = state.current.color;
+  c.lineWidth = state.current.size;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(last.x, last.y);
+  c.lineTo(p.x, p.y);
+  c.stroke();
+});
+function endStroke(){
+  if (!state.current) return;
+  state.strokes.push(state.current);
+  state.current = null;
+  sfx.stroke();
+}
+cv.addEventListener('pointerup', () => {
+  if (state.mode === 'arch'){ state.archDrag = null; return; }
+  endStroke();
+});
+cv.addEventListener('pointercancel', () => {
+  if (state.mode === 'arch'){ state.archDrag = null; return; }
+  endStroke();
+});
+cv.addEventListener('pointerleave', e => { if (state.mode === 'icon' && state.current && e.pointerType === 'mouse') endStroke(); });
+
+/* ---- interações de arquitetura ---- */
+function pushHistory(){
+  state.history.push(JSON.stringify({nodes:state.archNodes, edges:state.archEdges}));
+  if (state.history.length > 40) state.history.shift();
+}
+function addArchNode(svc){
+  if (state.evaluated) return;
+  if (state.archNodes.some(n => n.svc === svc)){ msg(SVC[svc].name + ' já está no diagrama.', 'warn'); return; }
+  pushHistory();
+  const slots = [[130,110],[280,110],[430,110],[130,220],[280,220],[430,220],[130,330],[280,330],[430,330],[280,430]];
+  const slot = slots[state.archNodes.length % slots.length];
+  state.archNodes.push({svc, x:slot[0], y:slot[1]});
+  redraw();
+  sfx.click();
+}
+function addEdge(a, b){
+  if (a === b) return;
+  if (state.archEdges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a))){ msg('Essa ligação já existe.', 'warn'); return; }
+  pushHistory();
+  state.archEdges.push({a, b});
+  redraw();
+  sfx.click();
+}
+function removeNode(n){
+  pushHistory();
+  state.archNodes = state.archNodes.filter(x => x !== n);
+  state.archEdges = state.archEdges.filter(e => e.a !== n.svc && e.b !== n.svc);
+  redraw();
+}
+function clearArch(){
+  pushHistory();
+  state.archNodes = [];
+  state.archEdges = [];
+  state.pendingNode = null;
+  redraw();
+}
+function undoArch(){
+  const h = state.history.pop();
+  if (!h) return;
+  const d = JSON.parse(h);
+  state.archNodes = d.nodes;
+  state.archEdges = d.edges;
+  state.pendingNode = null;
+  redraw();
+}
+function archPointerDown(e, p){
+  const n = nodeAt(p.x, p.y);
+  if (state.archTool === 'link'){
+    if (n){
+      if (!state.pendingNode) state.pendingNode = n;
+      else if (state.pendingNode !== n){ addEdge(state.pendingNode.svc, n.svc); state.pendingNode = null; }
+      else state.pendingNode = null;
+    } else state.pendingNode = null;
+    redraw();
+    return;
+  }
+  if (state.archTool === 'remove'){
+    if (n) removeNode(n);
+    return;
+  }
+  if (n){
+    pushHistory();
+    state.archDrag = {node:n, dx:p.x - n.x, dy:p.y - n.y};
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+}
+function archPointerMove(e){
+  if (!state.archDrag) return;
+  const p = toLogical(e);
+  const d = state.archDrag;
+  d.node.x = clamp(p.x - d.dx, NODE_W / 2 + 4, CW - NODE_W / 2 - 4);
+  d.node.y = clamp(p.y - d.dy, NODE_H / 2 + 4, CH - NODE_H / 2 - 4);
+  redraw();
+}
+
+/* ================= AVALIAÇÃO ================= */
+const N = 64;
+function newMask(){ return new Uint8Array(N * N); }
+function maskFromCanvas(c){
+  const d = c.getImageData(0, 0, N, N).data;
+  const m = newMask();
+  for (let i = 0; i < N * N; i++) if (d[i * 4 + 3] > 40) m[i] = 1;
+  return m;
+}
+function countMask(m){ let n = 0; for (let i = 0; i < m.length; i++) n += m[i]; return n; }
+function dilate(m){
+  const out = m.slice();
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    if (!m[y * N + x]) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && nx < N && ny >= 0 && ny < N) out[ny * N + nx] = 1;
+    }
+  }
+  return out;
+}
+
+function maskFromStrokes(){
+  const pts = [];
+  state.strokes.forEach(s => s.points.forEach(p => pts.push(p)));
+  if (!pts.length) return {mask:newMask(), bbox:null};
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  pts.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); });
+  const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+  const off = document.createElement('canvas');
+  off.width = N; off.height = N;
+  const c = off.getContext('2d');
+  const pad = 6, avail = N - pad * 2;
+  const scale = Math.min(avail / bw, avail / bh);
+  const ox = pad + (avail - bw * scale) / 2 - minX * scale;
+  const oy = pad + (avail - bh * scale) / 2 - minY * scale;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = '#000'; c.fillStyle = '#000';
+  state.strokes.forEach(s => {
+    c.lineWidth = Math.max(1.3, s.size * scale * 0.85);
+    if (s.points.length === 1){
+      c.beginPath();
+      c.arc(s.points[0].x * scale + ox, s.points[0].y * scale + oy, c.lineWidth / 2, 0, 7);
+      c.fill();
+      return;
+    }
+    c.beginPath();
+    s.points.forEach((p, i) => { const x = p.x * scale + ox, y = p.y * scale + oy; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+    c.stroke();
+  });
+  return {mask:maskFromCanvas(c), bbox:{w:bw, h:bh}};
+}
+
+function maskFromRef(svc){
+  const off = document.createElement('canvas');
+  off.width = N; off.height = N;
+  const c = off.getContext('2d');
+  c.strokeStyle = '#000'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+  drawRefScaled(c, svc, N, 6);
+  return maskFromCanvas(c);
+}
+
+function quadrantCounts(m){
+  const q = [0, 0, 0, 0];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    if (!m[y * N + x]) continue;
+    q[(y < N / 2 ? 0 : 2) + (x < N / 2 ? 0 : 1)]++;
+  }
+  return q;
+}
+const QNAMES = ['superior esquerda', 'superior direita', 'inferior esquerda', 'inferior direita'];
+
+function compare(svc){
+  const pm = maskFromStrokes().mask;
+  const rm = maskFromRef(svc);
+  const pc = countMask(pm), rc = countMask(rm);
+  if (pc < 25){
+    return {score:0, notes:['Quase nenhum traço detectado no quadro.', 'Desenhe o contorno do ícone e tente de novo.'], verdict:'Desenho vazio ou pequeno demais.'};
+  }
+  const pd = dilate(pm), rd = dilate(rm);
+  let pmN = 0, rmN = 0, pIn = 0, rIn = 0;
+  for (let i = 0; i < N * N; i++){
+    if (pm[i]) pmN++;
+    if (rm[i]) rmN++;
+    if (pm[i] && rd[i]) pIn++;
+    if (rm[i] && pd[i]) rIn++;
+  }
+  const precision = pmN ? pIn / pmN : 0;
+  const recall = rmN ? rIn / rmN : 0;
+  const f1 = (precision + recall) ? 2 * precision * recall / (precision + recall) : 0;
+  const score = clamp(Math.round(f1 * 118), 0, 100);
+
+  const pq = quadrantCounts(pm), rq = quadrantCounts(rm);
+  let worst = -1, worstCov = 2;
+  for (let i = 0; i < 4; i++){
+    if (rq[i] < 18) continue;
+    const cov = Math.min(1, pq[i] / rq[i]);
+    if (cov < worstCov){ worstCov = cov; worst = i; }
+  }
+
+  const notes = [];
+  notes.push('<b>Cobertura do molde:</b> ' + Math.round(recall * 100) + '%');
+  notes.push('<b>Traço dentro da forma:</b> ' + Math.round(precision * 100) + '%');
+  if (worst >= 0 && worstCov < 0.6){
+    notes.push('<b>Faltou traço</b> na região ' + QNAMES[worst] + '.');
+  } else {
+    notes.push('A forma está bem distribuída pelo quadro. 👏');
+  }
+  if (precision < 0.55) notes.push('Tem bastante traço fora do ícone: tente seguir mais o contorno.');
+  if (score >= 80) notes.push('A IA reconheceu bem o ícone!');
+
+  const verdict = score >= 80 ? 'Forma bem reconhecida!' : score >= 50 ? 'Dá para reconhecer: capriche nos contornos.' : 'Ficou distante do ícone de referência.';
+  return {score, notes, verdict, recall, precision};
+}
+
+/* ================= DESAFIO ================= */
+function renderArchPalette(){
+  $('#archPalette').innerHTML = Object.keys(SVC).map(k =>
+    '<button class="nodeChip" type="button" data-svc="' + k + '"><span class="ico" aria-hidden="true">' + SVC[k].icon + '</span>' + SVC[k].name + '</button>'
+  ).join('');
+}
+
+function renderChallenge(){
+  const ch = state.challenges[state.idx];
+  const isIcon = state.mode === 'icon';
+  $('#chTag').textContent = (isIcon ? 'Desafio ' : 'Arquitetura ') + (state.idx + 1) + ' de ' + state.length;
+  if (isIcon){
+    $('#chName').textContent = SVC[ch.svc].icon + ' ' + SVC[ch.svc].name;
+  } else {
+    $('#chName').textContent = '🏗️ ' + ch.title;
+  }
+  $('#chBrief').textContent = ch.brief;
+  const hintEl = $('#chHint');
+  hintEl.hidden = true; hintEl.textContent = '';
+  state.hinted = false;
+  $('#aiIdle').hidden = false;
+  $('#aiResult').hidden = true;
+  $('#btnEval').disabled = false;
+  $('#btnEval').hidden = false;
+  $('#btnHint').disabled = false;
+  $('#btnSkip').disabled = false;
+  $('#btnNextCh').hidden = true;
+  $('#iconTools').hidden = !isIcon;
+  $('#archTools').hidden = isIcon;
+  $('#archPalette').hidden = isIcon;
+  $('#boardTitle').textContent = isIcon ? '📝 Quadro em branco' : '🏗️ Quadro de arquitetura';
+  $('#guideTag').hidden = false;
+  if (isIcon){
+    $('#guideTag').textContent = state.guide ? 'Molde visível' : 'Desenho livre';
+    $('#btnGuide').setAttribute('aria-pressed', String(state.guide));
+    state.strokes = [];
+    state.current = null;
+  } else {
+    $('#guideTag').textContent = 'Arraste os nós';
+    state.archNodes = [];
+    state.archEdges = [];
+    state.history = [];
+    state.pendingNode = null;
+    state.archDrag = null;
+    state.archTool = 'move';
+    $('#btnLink').setAttribute('aria-pressed', 'false');
+    $('#btnRemove').setAttribute('aria-pressed', 'false');
+    renderArchPalette();
+  }
+  state.evaluated = false;
+  redraw();
+  renderHud();
+}
+
+function startGame(){
+  state.started = true;
+  state.idx = 0;
+  state.score = 0; state.combo = 0; state.bestCombo = 0;
+  state.results = [];
+  if (state.mode === 'icon'){
+    state.length = 6;
+    state.challenges = shuffle(POOL.slice()).slice(0, 6);
+  } else {
+    state.length = 3;
+    state.challenges = shuffle(ARCHS.slice()).slice(0, 3);
+  }
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  renderChallenge();
+  msg('Desenhe no quadro e clique em Avaliar quando terminar. 🎨', '');
+  sfx.unlock();
+  sfx.startMusic();
+  cv.focus();
+}
+
+function compareArch(arch){
+  const present = new Set(state.archNodes.map(n => n.svc));
+  const hasLink = (a, b) => state.archEdges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+  const svcHits = arch.required.filter(s => present.has(s));
+  const linkHits = arch.links.filter(l => hasLink(l[0], l[1]));
+  const score = Math.round(svcHits.length / arch.required.length * 60 + (arch.links.length ? linkHits.length / arch.links.length * 40 : 0));
+  const notes = [];
+  arch.required.forEach(s => {
+    notes.push((present.has(s) ? '✔ ' : '✘ ') + SVC[s].icon + ' ' + SVC[s].name + (present.has(s) ? ' no diagrama' : ' faltou'));
+  });
+  arch.links.forEach(l => {
+    const ok = hasLink(l[0], l[1]);
+    notes.push((ok ? '✔ ' : '✘ ') + 'ligação ' + SVC[l[0]].name + ' → ' + SVC[l[1]].name + (ok ? '' : ' faltou'));
+  });
+  const verdict = score >= 90 ? 'Arquitetura completa!' : score >= 60 ? 'Boa base: faltam alguns detalhes.' : 'A arquitetura ainda está incompleta.';
+  return {score, notes, verdict};
+}
+
+function evaluate(){
+  if (state.evaluated) return;
+  const isIcon = state.mode === 'icon';
+  if (isIcon && !state.strokes.length){ msg('Desenhe algo no quadro antes de avaliar. 🎨', 'warn'); return; }
+  if (!isIcon && !state.archNodes.length){ msg('Adicione serviços ao quadro antes de avaliar. 🏗️', 'warn'); return; }
+
+  const ch = state.challenges[state.idx];
+  const res = isIcon ? compare(ch.svc) : compareArch(ch);
+  const label = isIcon ? (SVC[ch.svc].icon + ' ' + SVC[ch.svc].name) : ('🏗️ ' + ch.title);
+  state.evaluated = true;
+  const pts = Math.round(res.score / 10) + state.combo * 2;
+  state.score += pts;
+  if (res.score >= 60){ state.combo++; state.bestCombo = Math.max(state.bestCombo, state.combo); }
+  else state.combo = 0;
+  state.results.push({label, score:res.score, pts});
+
+  $('#aiIdle').hidden = true;
+  $('#aiResult').hidden = false;
+  $('#aiScore').textContent = res.score;
+  $('#aiVerdict').textContent = res.verdict;
+  $('#aiNotes').innerHTML = res.notes.map(n => '<li>' + n + '</li>').join('');
+
+  const rc = $('#refCanvas');
+  if (isIcon){
+    rc.hidden = false;
+    $('#refName').textContent = SVC[ch.svc].name;
+    $('#refDetail').textContent = SVC[ch.svc].icon + ' ícone de referência';
+    const c2 = rc.getContext('2d');
+    c2.clearRect(0, 0, 120, 120);
+    c2.fillStyle = '#fff';
+    c2.fillRect(0, 0, 120, 120);
+    c2.strokeStyle = '#20302a';
+    c2.lineWidth = 3;
+    c2.lineCap = 'round';
+    c2.lineJoin = 'round';
+    drawRefScaled(c2, ch.svc, 120, 14);
+  } else {
+    rc.hidden = true;
+    $('#refName').textContent = 'Arquitetura de referência';
+    $('#refDetail').textContent = ch.ref;
+  }
+
+  $('#btnEval').disabled = true;
+  $('#btnHint').disabled = true;
+  $('#btnSkip').disabled = true;
+  $('#btnNextCh').hidden = false;
+  $('#btnNextCh').focus();
+
+  if (res.score >= 75){ sfx.correct(); msg((isIcon ? 'A IA gostou do seu traço!' : 'Arquitetura muito boa!') + ' +' + pts + ' pontos.', 'ok'); }
+  else if (res.score >= 45){ sfx.mid(); msg('Reconhecível. +' + pts + ' pontos.', 'warn'); }
+  else { sfx.wrong(); msg('A IA não reconheceu bem. +' + pts + ' pontos.', 'bad'); }
+  renderHud();
+}
+
+function nextChallenge(){
+  state.idx++;
+  if (state.idx >= state.length){ endGame(); return; }
+  renderChallenge();
+  msg(state.mode === 'icon' ? 'Novo desafio: leia a descrição e desenhe. 🎨' : 'Nova arquitetura: monte o diagrama e avalie. 🏗️', '');
+}
+
+function endGame(){
+  state.started = false;
+  sfx.stopMusic();
+  sfx.win();
+  showResult();
+}
+
+function showResult(){
+  const avg = state.results.length ? Math.round(state.results.reduce((a, r) => a + r.score, 0) / state.results.length) : 0;
+  const emoji = avg >= 75 ? '🏆' : avg >= 50 ? '🎨' : '🌱';
+  const title = avg >= 75 ? 'Traço de artista!' : avg >= 50 ? 'Bom esboço!' : 'Sessão de aprendizado';
+  $('#resEmoji').textContent = emoji;
+  $('#resTitle').textContent = title;
+  $('#resScore').innerHTML = state.score + ' <small>pontos</small>';
+  $('#resGrid').innerHTML =
+    '<div><b>' + avg + '%</b><span>Média da IA</span></div>' +
+    '<div><b>x' + state.bestCombo + '</b><span>Combo máx.</span></div>' +
+    '<div><b>' + state.results.length + '</b><span>Desafios</span></div>';
+  $('#resReview').innerHTML = state.results.map(r =>
+    '<li>' +
+      '<span class="rName">' + r.label + '</span>' +
+      '<span class="rBar" aria-hidden="true"><i style="width:' + r.score + '%"></i></span>' +
+      '<span class="rScore">' + r.score + '%</span>' +
+    '</li>'
+  ).join('');
+  resultScreen.classList.remove('hidden');
+  $('#btnRestart').focus();
+}
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  document.querySelector('.hud').inert = true;
+  $('#main').inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  document.querySelector('.hud').inert = false;
+  $('#main').inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= EVENTOS ================= */
+$$('.swatch').forEach(b => b.addEventListener('click', () => {
+  state.color = b.dataset.color;
+  $$('.swatch').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  sfx.click();
+}));
+$$('.sizeBtn').forEach(b => b.addEventListener('click', () => {
+  state.size = Number(b.dataset.size);
+  $$('.sizeBtn').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  sfx.click();
+}));
+$$('.modeBtn').forEach(b => b.addEventListener('click', () => {
+  state.mode = b.dataset.mode;
+  $$('.modeBtn').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  $('#btnStart').textContent = state.mode === 'icon' ? 'Começar a desenhar ▶' : 'Começar arquitetura ▶';
+  sfx.click();
+}));
+$('#archPalette').addEventListener('click', e => {
+  const b = e.target.closest('.nodeChip');
+  if (b) addArchNode(b.dataset.svc);
+});
+$('#btnLink').addEventListener('click', () => {
+  state.archTool = state.archTool === 'link' ? 'move' : 'link';
+  state.pendingNode = null;
+  $('#btnLink').setAttribute('aria-pressed', String(state.archTool === 'link'));
+  $('#btnRemove').setAttribute('aria-pressed', 'false');
+  redraw();
+});
+$('#btnRemove').addEventListener('click', () => {
+  state.archTool = state.archTool === 'remove' ? 'move' : 'remove';
+  state.pendingNode = null;
+  $('#btnRemove').setAttribute('aria-pressed', String(state.archTool === 'remove'));
+  $('#btnLink').setAttribute('aria-pressed', 'false');
+  redraw();
+});
+$('#btnArchUndo').addEventListener('click', undoArch);
+$('#btnArchClear').addEventListener('click', clearArch);
+$('#btnUndo').addEventListener('click', () => {
+  if (state.evaluated) return;
+  state.strokes.pop();
+  redraw();
+  sfx.click();
+});
+$('#btnClear').addEventListener('click', () => {
+  if (state.evaluated) return;
+  state.strokes = [];
+  redraw();
+  sfx.click();
+});
+$('#btnGuide').addEventListener('click', () => {
+  state.guide = !state.guide;
+  $('#btnGuide').setAttribute('aria-pressed', String(state.guide));
+  $('#guideTag').textContent = state.guide ? 'Molde visível' : 'Desenho livre';
+  redraw();
+  sfx.click();
+});
+$('#btnEval').addEventListener('click', evaluate);
+$('#btnNextCh').addEventListener('click', nextChallenge);
+$('#btnHint').addEventListener('click', () => {
+  if (state.evaluated || state.hinted) return;
+  state.hinted = true;
+  state.score = Math.max(0, state.score - 5);
+  const ch = state.challenges[state.idx];
+  const el = $('#chHint');
+  el.hidden = false;
+  el.textContent = '💡 ' + ch.hint;
+  renderHud();
+  sfx.click();
+});
+$('#btnSkip').addEventListener('click', () => {
+  if (state.evaluated) return;
+  const ch = state.challenges[state.idx];
+  const label = state.mode === 'icon' ? (SVC[ch.svc].icon + ' ' + SVC[ch.svc].name) : ('🏗️ ' + ch.title);
+  state.results.push({label, score:0, pts:0});
+  state.combo = 0;
+  nextChallenge();
+});
+$('#btnSwitchMode').addEventListener('click', () => {
+  resultScreen.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+  $('#btnStart').focus();
+});
+$('#btnStart').addEventListener('click', startGame);
+$('#btnRestart').addEventListener('click', startGame);
+$('#btnHub').addEventListener('click', goHub);
+$('#btnHubResult').addEventListener('click', goHub);
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yResult').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+renderHud();
+redraw();
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

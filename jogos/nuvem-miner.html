@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Miner · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f2f0e8; --panel:#fffdf6; --panel2:#eef3ee; --ink:#2b251c; --muted:#7d7466; --line:#e2dccf;
+    --gold:#e8b04b; --soil:#8a5a33; --green:#5fd3a6; --blue:#6db3f2; --pink:#ff8fb1; --purple:#b58cf2; --red:#ef6a6a;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #f3e9d6 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #e2f1e8 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--gold); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(242,240,232,.93); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--gold); color:#2b251c; border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--soil)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+  .timeWrap{height:6px; margin-top:8px; background:#e6dfd0; border-radius:99px 99px 0 0; overflow:hidden}
+  .timeWrap i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--green),var(--gold),var(--red)); transition:width .2s linear}
+
+  /* ---------- PALCO ---------- */
+  main{max-width:1100px; margin:0 auto; padding:14px 16px 22px; display:flex; flex-direction:column; gap:11px}
+  main:focus{outline:none}
+  .gameWrap{border-radius:16px; overflow:hidden; border:1px solid var(--line); background:#2b1d12; box-shadow:0 10px 26px rgba(70,60,40,.14)}
+  canvas{display:block; width:100%; aspect-ratio:16/9; height:auto; touch-action:none; cursor:pointer}
+  canvas:focus-visible{outline:3px solid #1f6feb; outline-offset:-3px}
+  .controls{display:flex; gap:10px; align-items:stretch; flex-wrap:wrap}
+  .dropBtn{
+    flex:1; min-height:62px; border-radius:14px; cursor:pointer;
+    border:2px solid var(--gold); background:linear-gradient(180deg,#4a3418,#2a1d0c); color:var(--gold);
+    font-weight:900; font-size:20px; letter-spacing:.08em;
+  }
+  .dropBtn:disabled{opacity:.45; cursor:not-allowed}
+  .dropBtn:active{transform:scale(.99)}
+  .bombBtn{
+    flex:0 0 176px; min-height:62px; border-radius:14px; cursor:pointer;
+    border:2px solid #b3541e; background:linear-gradient(180deg,#3a1f10,#251208); color:#ffb37a;
+    font-weight:900; font-size:15px; letter-spacing:.04em;
+  }
+  .bombBtn:disabled{opacity:.4; cursor:not-allowed}
+  .bombBtn:not(:disabled):active{transform:scale(.99)}
+  .miniStats{display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:9px 12px}
+  .miniStats div{display:flex; flex-direction:column; min-width:66px}
+  .miniStats span{font-size:8.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .miniStats b{font-size:16px}
+  .msg{
+    min-height:38px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--green); color:#1f6b4e}
+  .msg.bad{border-left-color:var(--red); color:#a1263c}
+  .msg.warn{border-left-color:var(--gold); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,30,20,.55); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,35,20,.35);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--gold); color:#2b251c; border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .keys{display:inline-block; border:1px solid var(--line); background:var(--panel2); border-radius:5px; padding:0 5px; font-size:11px; font-weight:900; color:var(--ink)}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 22px; cursor:pointer;
+    background:var(--gold); color:#2b251c; font-weight:900; font-size:14px;
+    box-shadow:0 6px 16px rgba(232,176,75,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.04)}
+  .btnPrimary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:11px 16px; cursor:pointer; font-weight:800; font-size:13px;
+  }
+  .btnGhost:hover{border-color:var(--gold)}
+
+  /* ---------- RESULTADO ---------- */
+  .resTop{text-align:center; margin-bottom:14px}
+  .resTop .bigEmoji{font-size:58px; display:block; line-height:1.1}
+  .resTop h1{font-size:26px; margin:2px 0 4px}
+  .resScore{font-size:52px; font-weight:900; letter-spacing:-2px; line-height:1}
+  .resScore small{font-size:14px; letter-spacing:0; color:var(--muted); font-weight:800}
+  .resGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0}
+  .resGrid div{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:9px; text-align:center}
+  .resGrid b{display:block; font-size:19px}
+  .resGrid span{font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  .reviewList{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:7px}
+  .reviewList li{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px 11px; font-size:11.5px; line-height:1.4}
+  .reviewList b{font-size:12.5px}
+  .reviewList p{color:var(--muted); margin-top:2px}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--gold); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --gold:#ffe08a; --green:#8ff5c8; --red:#ff9b9b;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.bad{color:#ff9b9b}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-big .rules{font-size:13.5px} .a11y-big .msg{font-size:14px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .dropBtn{font-size:17px; min-height:54px}
+    .bombBtn{flex:1; min-height:54px; font-size:14px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+    .resGrid{grid-template-columns:repeat(2,1fr)}
+    .resScore{font-size:44px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o jogo</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">⛏️ Nuvem Miner <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Fase</span><b id="statLevel">1/3</b></div>
+    <div class="stat"><span>Pontos</span><b id="statScore">0</b></div>
+    <div class="stat"><span>Meta</span><b id="statGoal">0/3</b></div>
+    <div class="stat"><span>Tempo</span><b id="statTime">60s</b></div>
+  </div>
+  <div class="timeWrap" aria-hidden="true"><i id="timeFill"></i></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="gameWrap">
+    <canvas id="game" width="960" height="540" tabindex="0" role="application"
+      aria-label="Mina com um gancho que oscila no topo. Aperte espaço ou o botão Soltar para lançar o gancho e puxar serviços AWS. Cada fase pede uma categoria."></canvas>
+  </div>
+
+  <div class="controls">
+    <button class="dropBtn" id="btnDrop" type="button">SOLTAR ⛏️</button>
+    <button class="bombBtn" id="btnBomb" type="button" disabled>💣 Dinamite <span id="bombCount">3</span></button>
+    <div class="miniStats">
+      <div><span>Categoria</span><b id="miniCat">Armazenamento</b></div>
+      <div><span>Meta</span><b id="miniGoal">0/3</b></div>
+      <div><span>Tempo</span><b id="miniTime">60s</b></div>
+    </div>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Mire o gancho num serviço da categoria pedida e solte.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">⛏️</span>
+      <h1 id="startTitle">Nuvem Miner</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">Inspirado no Gold Miner: o gancho oscila, você solta e puxa o que ele pegar. Cada fase pede uma categoria de serviços AWS.</p>
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Aperte <span class="keys">Espaço</span> (ou toque em <b>SOLTAR</b>) para lançar o gancho.</li>
+      <li>Puxe os serviços da <b>categoria da fase</b>: cada um conta para a meta e rende pontos.</li>
+      <li>Serviços de outras categorias valem pouco; <b>pedras</b> pesam muito e não valem nada.</li>
+      <li>Conclua a meta antes do tempo acabar. São <b>3 fases</b>, com bônus pelo tempo restante.</li>
+    </ul>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar a minerar ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="overlay hidden" id="resultScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="resTop">
+      <span class="bigEmoji" id="resEmoji" aria-hidden="true">⛏️</span>
+      <h1 id="resTitle">Mineração concluída!</h1>
+      <div class="resScore" id="resScore">0 <small>pontos</small></div>
+    </div>
+    <div class="resGrid" id="resGrid"></div>
+    <h2>Serviços que você puxou</h2>
+    <ul class="reviewList" id="resReview"></ul>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnAgain" type="button">Jogar de novo 🔁</button>
+      <button class="btnGhost" id="btnHubResult" type="button">🏠 Voltar ao hub</button>
+      <button class="btnGhost" id="btnA11yResult" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+/* ================= SERVIÇOS ================= */
+const SERVICES = [
+  {id:'ec2', name:'EC2', icon:'🖥️', cat:'Computação', fact:'servidor virtual com controle total do sistema operacional'},
+  {id:'lambda', name:'Lambda', icon:'⚡', cat:'Computação', fact:'executa código por evento sem administrar servidor'},
+  {id:'s3', name:'S3', icon:'📦', cat:'Armazenamento', fact:'armazenamento de objetos durável e escalável'},
+  {id:'ebs', name:'EBS', icon:'💾', cat:'Armazenamento', fact:'disco em bloco ligado a uma instância'},
+  {id:'efs', name:'EFS', icon:'🗂️', cat:'Armazenamento', fact:'arquivo compartilhado entre instâncias Linux'},
+  {id:'rds', name:'RDS', icon:'🗄️', cat:'Banco de dados', fact:'banco relacional gerenciado'},
+  {id:'dynamodb', name:'DynamoDB', icon:'🗃️', cat:'Banco de dados', fact:'banco NoSQL chave-valor de baixa latência'},
+  {id:'cloudfront', name:'CloudFront', icon:'🌐', cat:'Rede', fact:'CDN com cache na borda'},
+  {id:'route53', name:'Route 53', icon:'🧭', cat:'Rede', fact:'DNS gerenciado'},
+  {id:'vpc', name:'VPC', icon:'🕸️', cat:'Rede', fact:'rede virtual isolada'},
+  {id:'elb', name:'ELB', icon:'⚖️', cat:'Rede', fact:'distribui tráfego entre alvos'},
+  {id:'apigw', name:'API Gateway', icon:'🚪', cat:'Rede', fact:'porta de entrada gerenciada para APIs'},
+  {id:'autoscaling', name:'Auto Scaling', icon:'📈', cat:'Gerenciamento', fact:'ajusta a capacidade à demanda'},
+  {id:'cloudwatch', name:'CloudWatch', icon:'📊', cat:'Gerenciamento', fact:'métricas, logs e alarmes'},
+  {id:'sqs', name:'SQS', icon:'📬', cat:'Integração', fact:'fila de mensagens'},
+  {id:'sns', name:'SNS', icon:'📣', cat:'Integração', fact:'notificações pub/sub'},
+  {id:'iam', name:'IAM', icon:'🔐', cat:'Segurança', fact:'usuários, papéis e permissões'},
+  {id:'kms', name:'KMS', icon:'🔑', cat:'Segurança', fact:'chaves de criptografia'},
+  {id:'cloudtrail', name:'CloudTrail', icon:'🧾', cat:'Gerenciamento', fact:'registro de chamadas de API'},
+  {id:'waf', name:'WAF', icon:'🛡️', cat:'Segurança', fact:'filtro de requisições HTTP'},
+  {id:'shield', name:'Shield', icon:'🚧', cat:'Segurança', fact:'proteção contra DDoS'},
+  {id:'secretsmanager', name:'Secrets Manager', icon:'🗝️', cat:'Segurança', fact:'guarda e rotaciona segredos'},
+  {id:'athena', name:'Athena', icon:'🔎', cat:'Banco de dados', fact:'SQL sobre dados no S3'},
+  {id:'kinesis', name:'Kinesis', icon:'🌊', cat:'Integração', fact:'fluxo de dados em tempo real'},
+];
+const SVC_BY_ID = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+const CAT_COLOR = {
+  'Computação':'#6db3f2', 'Armazenamento':'#5fd3a6', 'Banco de dados':'#b58cf2',
+  'Rede':'#ffa94d', 'Segurança':'#ff8fb1', 'Gerenciamento':'#ffd166', 'Integração':'#4dd0e1',
+};
+
+const LEVELS = [
+  {goal:'Armazenamento', target:3, time:60, rocks:2, others:5},
+  {goal:'Segurança', target:3, time:55, rocks:3, others:6},
+  {goal:'Integração', target:3, time:50, rocks:3, others:6},
+];
+
+/* ================= ESTADO ================= */
+const state = {
+  started:false, finished:false, level:0, score:0, progress:0, target:3,
+  timeLeft:60, phase:'swing', angle:Math.PI / 2, swingT:0, ropeLen:60,
+  grabbed:null, objects:[], delivered:[], particles:[], popups:[], bombs:3,
+};
+
+/* ================= CANVAS ================= */
+const W = 960, H = 540;
+const PIVOT = {x:W / 2, y:80};
+const MAX_ROPE = 580;
+const HOOK_R = 13;
+const cv = $('#game');
+const ctx = cv.getContext('2d');
+(function setupCanvas(){
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+})();
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctxA = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctxA){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctxA = new AC();
+      }
+      if (ctxA.state === 'suspended') ctxA.resume();
+      return ctxA;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function sweep(f1, f2, dur, vol){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f1, t0);
+      o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.5, 'triangle', 0.011);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.75, 'sine', 0.013);
+      step++;
+    }, 500);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    launch: () => sweep(260, 520, 0.16, 0.025),
+    grab: () => tone(180, 0.1, 'square', 0.03),
+    pull: () => tone(120, 0.18, 'sawtooth', 0.02),
+    good: () => { tone(660, 0.1, 'sine', 0.03); tone(880, 0.14, 'sine', 0.03, 0.08); },
+    mid: () => tone(440, 0.14, 'triangle', 0.03),
+    rock: () => { tone(140, 0.16, 'square', 0.035); tone(110, 0.2, 'square', 0.03, 0.1); },
+    time: () => { tone(220, 0.2, 'sawtooth', 0.035); tone(170, 0.26, 'sawtooth', 0.03, 0.12); },
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'sine', 0.03, i * 0.12)),
+  };
+})();
+
+/* ================= HUD ================= */
+function msg(text, kind){
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+function renderHud(){
+  $('#statLevel').textContent = Math.min(state.level + 1, LEVELS.length) + '/' + LEVELS.length;
+  $('#statScore').textContent = state.score;
+  $('#statGoal').textContent = state.progress + '/' + state.target;
+  $('#statTime').textContent = Math.max(0, Math.ceil(state.timeLeft)) + 's';
+  $('#miniGoal').textContent = state.progress + '/' + state.target;
+  $('#miniTime').textContent = Math.max(0, Math.ceil(state.timeLeft)) + 's';
+  $('#miniCat').textContent = LEVELS[state.level].goal;
+  $('#timeFill').style.width = clamp(state.timeLeft / LEVELS[state.level].time * 100, 0, 100) + '%';
+}
+
+/* ================= FASE ================= */
+function generateObjects(lv){
+  const objs = [];
+  const goalSvcs = SERVICES.filter(s => s.cat === lv.goal);
+  goalSvcs.forEach(s => objs.push({svc:s, kind:'gold', weight:4}));
+  const others = shuffle(SERVICES.filter(s => s.cat !== lv.goal)).slice(0, lv.others);
+  others.forEach(s => objs.push({svc:s, kind:'svc', weight:3}));
+  for (let i = 0; i < lv.rocks; i++) objs.push({kind:'rock', weight:9});
+
+  const placed = [];
+  const blocksTarget = (x, y, r) => placed.some(tg => {
+    if (!tg.svc || tg.svc.cat !== lv.goal) return false;
+    const dx = tg.x - PIVOT.x, dy = tg.y - PIVOT.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const px = x - PIVOT.x, py = y - PIVOT.y;
+    const proj = px * ux + py * uy;
+    if (proj <= 0 || proj >= len) return false;
+    const cx = PIVOT.x + ux * proj, cy = PIVOT.y + uy * proj;
+    return Math.hypot(x - cx, y - cy) < r + HOOK_R + 6;
+  });
+  objs.forEach(o => {
+    let x = 0, y = 0, ok = false;
+    const isTarget = o.svc && o.svc.cat === lv.goal;
+    for (let tries = 0; tries < 140 && !ok; tries++){
+      const r = o.kind === 'rock' ? 34 : 26;
+      x = 70 + Math.random() * (W - 140);
+      y = 185 + Math.random() * (H - 245);
+      const ang = Math.atan2(Math.abs(x - PIVOT.x), y - PIVOT.y);
+      ok = ang <= 1.05 &&
+        (isTarget || !blocksTarget(x, y, r)) &&
+        placed.every(p => Math.hypot(p.x - x, p.y - y) > (p.r + r + 34));
+    }
+    if (!ok) return;
+    o.x = x; o.y = y;
+    o.r = o.kind === 'rock' ? 34 : 26;
+    o.rot = Math.random() * Math.PI;
+    placed.push(o);
+  });
+  return placed;
+}
+
+function loadLevel(i){
+  state.level = i;
+  state.target = LEVELS[i].target;
+  state.progress = 0;
+  state.timeLeft = LEVELS[i].time;
+  state.phase = 'swing';
+  state.ropeLen = 60;
+  state.grabbed = null;
+  state.bombs = 3;
+  state.objects = generateObjects(LEVELS[i]);
+  state.particles = [];
+  state.popups = [];
+  renderHud();
+  renderBombBtn();
+}
+
+function burst(x, y, colors, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 5;
+    state.particles.push({x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 1, life:1, size:2 + Math.random() * 4, color:colors[Math.floor(Math.random() * colors.length)]});
+  }
+}
+
+function useBomb(){
+  if (!state.started || !state.grabbed || state.bombs <= 0) return;
+  const o = state.grabbed;
+  const tip = tipPos();
+  state.bombs--;
+  state.grabbed = null;
+  state.objects = state.objects.filter(x => x !== o);
+  burst(tip.x, tip.y, ['#ffd166', '#ff8f1c', '#ef6a6a', '#fff'], 30);
+  state.phase = 'retract';
+  msg('💣 Dinamite! Objeto destruído e caminho livre.', 'warn');
+  sfx.rock();
+  renderBombBtn();
+}
+
+function startGame(){
+  state.started = true;
+  state.finished = false;
+  state.score = 0;
+  state.delivered = [];
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  loadLevel(0);
+  msg('Fase 1: puxe 3 serviços de Armazenamento. Mire e solte! ⛏️', '');
+  sfx.unlock();
+  sfx.startMusic();
+  cv.focus();
+}
+
+/* ================= FÍSICA DO GANCHO ================= */
+function tipPos(){
+  return {x:PIVOT.x + Math.cos(state.angle) * state.ropeLen, y:PIVOT.y + Math.sin(state.angle) * state.ropeLen};
+}
+
+function rayHit(){
+  const ux = Math.cos(state.angle), uy = Math.sin(state.angle);
+  let best = null, bestT = 1e9;
+  state.objects.forEach(o => {
+    if (o.taken) return;
+    const px = o.x - PIVOT.x, py = o.y - PIVOT.y;
+    const proj = px * ux + py * uy;
+    if (proj <= 0) return;
+    const cx = PIVOT.x + ux * proj, cy = PIVOT.y + uy * proj;
+    if (Math.hypot(o.x - cx, o.y - cy) < o.r + HOOK_R && proj < bestT){
+      bestT = proj;
+      best = o;
+    }
+  });
+  return best;
+}
+
+function drop(){
+  if (!state.started || state.phase !== 'swing') return;
+  state.phase = 'extend';
+  sfx.launch();
+  renderDropBtn();
+}
+
+function renderDropBtn(){
+  $('#btnDrop').disabled = !(state.started && state.phase === 'swing');
+}
+
+function renderBombBtn(){
+  const b = $('#btnBomb');
+  if (!b) return;
+  b.disabled = !(state.started && state.phase === 'retract' && state.grabbed && state.bombs > 0);
+  $('#bombCount').textContent = state.bombs;
+}
+
+function deliver(){
+  const o = state.grabbed;
+  state.grabbed = null;
+  state.phase = 'swing';
+  if (!o) return;
+  if (o.kind === 'rock'){
+    msg('🪨 Pedra! Pesada e sem valor. Prefira os serviços.', 'warn');
+    sfx.rock();
+  } else {
+    const svc = o.svc;
+    state.delivered.push(svc.id);
+    if (svc.cat === LEVELS[state.level].goal){
+      state.progress++;
+      const pts = 100 + state.level * 20;
+      state.score += pts;
+      msg(svc.icon + ' ' + svc.name + ' · ' + svc.fact + ' (+' + pts + ')', 'ok');
+      sfx.good();
+    } else {
+      state.score += 20;
+      msg(svc.icon + ' ' + svc.name + ' · ' + svc.fact + ' (fora da categoria: +20)', 'warn');
+      sfx.mid();
+    }
+  }
+  renderHud();
+  renderBombBtn();
+  if (state.progress >= state.target) levelClear();
+}
+
+function levelClear(){
+  const bonus = Math.round(state.timeLeft) * 5;
+  state.score += bonus;
+  renderHud();
+  if (state.level < LEVELS.length - 1){
+    msg('Fase concluída! +' + bonus + ' de bônus. Próxima fase... ⛏️', 'ok');
+    setTimeout(() => { if (state.started) loadLevel(state.level + 1); }, 900);
+  } else {
+    finishGame('win');
+  }
+}
+
+function finishGame(reason){
+  if (state.finished) return;
+  state.finished = true;
+  state.started = false;
+  state.reason = reason;
+  sfx.stopMusic();
+  if (reason === 'time') sfx.time(); else sfx.win();
+  renderDropBtn();
+  renderBombBtn();
+  showResult(reason);
+}
+
+function showResult(reason){
+  const won = reason === 'win';
+  const emoji = won ? '🏆' : '⌛';
+  const title = won ? 'Mina dominada!' : 'Tempo esgotado!';
+  $('#resEmoji').textContent = emoji;
+  $('#resTitle').textContent = title;
+  $('#resScore').innerHTML = state.score + ' <small>pontos</small>';
+  $('#resGrid').innerHTML =
+    '<div><b>' + (won ? LEVELS.length : state.level + 1) + '/' + LEVELS.length + '</b><span>Fases</span></div>' +
+    '<div><b>' + new Set(state.delivered).size + '</b><span>Serviços</span></div>' +
+    '<div><b>' + state.score + '</b><span>Pontos</span></div>';
+  const uniq = Array.from(new Set(state.delivered));
+  $('#resReview').innerHTML = uniq.length ? uniq.map(id => {
+    const s = SVC_BY_ID[id];
+    return '<li><b>' + s.icon + ' ' + s.name + '</b><p>' + s.cat + ' · ' + s.fact + '</p></li>';
+  }).join('') : '<li>Nenhum serviço puxado nesta rodada. Tente de novo!</li>';
+  resultScreen.classList.remove('hidden');
+  $('#btnAgain').focus();
+}
+
+/* ================= PASSO ================= */
+function step(dt){
+  if (!state.started || state.finished) return;
+  state.timeLeft -= dt / 60;
+  if (state.timeLeft <= 0){ state.timeLeft = 0; renderHud(); finishGame('time'); return; }
+
+  if (state.phase === 'swing'){
+    state.swingT += 0.018 * dt;
+    state.angle = Math.PI / 2 + Math.sin(state.swingT) * 1.15;
+    state.ropeLen = 60;
+  } else if (state.phase === 'extend'){
+    state.ropeLen += 9 * dt;
+    const tip = tipPos();
+    for (const o of state.objects){
+      if (o.taken) continue;
+      if (Math.hypot(tip.x - o.x, tip.y - o.y) < o.r + HOOK_R){
+        o.taken = true;
+        state.grabbed = o;
+        state.phase = 'retract';
+        sfx.grab();
+        renderBombBtn();
+        break;
+      }
+    }
+    if (state.ropeLen >= MAX_ROPE || tip.x < -40 || tip.x > W + 40 || tip.y > H + 40){
+      state.phase = 'retract';
+    }
+  } else if (state.phase === 'retract'){
+    const speed = state.grabbed ? (state.grabbed.kind === 'rock' ? 2.2 : 3.4) : 11;
+    state.ropeLen -= speed * dt;
+    if (state.ropeLen <= 60){
+      state.ropeLen = 60;
+      deliver();
+      renderDropBtn();
+    }
+  }
+
+  state.objects = state.objects.filter(o => !o.taken || o === state.grabbed);
+
+  state.particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.16 * dt; p.life -= 0.02 * dt; });
+  state.particles = state.particles.filter(p => p.life > 0);
+  state.popups.forEach(p => { p.y -= 1.1 * dt; p.life -= 0.014 * dt; });
+  state.popups = state.popups.filter(p => p.life > 0);
+
+  if (Math.floor(state.timeLeft) !== state.lastSec){
+    state.lastSec = Math.floor(state.timeLeft);
+    renderHud();
+  }
+}
+
+/* ================= DESENHO ================= */
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+function drawObject(o, t){
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  if (o.kind === 'rock'){
+    ctx.rotate(o.rot);
+    ctx.fillStyle = '#7d6a58';
+    ctx.beginPath();
+    ctx.moveTo(-30, 12); ctx.lineTo(-20, -22); ctx.lineTo(10, -30); ctx.lineTo(30, -6); ctx.lineTo(22, 26); ctx.lineTo(-10, 30); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#5c4c3d'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,45,32,.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-12, -16); ctx.lineTo(-2, 2); ctx.lineTo(-12, 14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -20); ctx.lineTo(4, -2); ctx.lineTo(16, 10); ctx.stroke();
+  } else {
+    const col = CAT_COLOR[o.svc.cat] || '#e8b04b';
+    const bob = Math.sin(t * 2 + o.x * 0.02) * 2;
+    ctx.translate(0, bob);
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.beginPath(); ctx.arc(0, 4, o.r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#241a10';
+    ctx.beginPath(); ctx.arc(0, 0, o.r, 0, 7); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, o.r - 2, 0, 7); ctx.stroke();
+    ctx.font = Math.round(o.r * 1.05) + 'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(o.svc.icon, 0, 1);
+    ctx.font = '800 10px "Segoe UI", sans-serif';
+    const tw = ctx.measureText(o.svc.name).width;
+    ctx.fillStyle = 'rgba(0,0,0,.62)';
+    roundRect(-tw / 2 - 5, o.r - 3, tw + 10, 15, 5);
+    ctx.fill();
+    ctx.fillStyle = '#eef4f0';
+    ctx.fillText(o.svc.name, 0, o.r + 8);
+  }
+  ctx.restore();
+}
+
+function draw(t){
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#3a2717');
+  bg.addColorStop(.45, '#2e1f12');
+  bg.addColorStop(1, '#22160c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  /* textura do solo */
+  ctx.fillStyle = 'rgba(255,220,170,.045)';
+  for (let i = 0; i < 90; i++){
+    const x = (i * 137) % W, y = 120 + (i * 83) % (H - 140);
+    ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,220,170,.05)';
+  for (let i = 0; i < 12; i++) ctx.fillRect(40 + i * 78, 150 + (i % 5) * 62, 46, 6);
+
+  /* viga do topo */
+  ctx.fillStyle = '#5a3d22';
+  ctx.fillRect(0, 48, W, 20);
+  ctx.fillStyle = '#3f2a16';
+  ctx.fillRect(0, 62, W, 6);
+  ctx.fillStyle = '#7a5730';
+  ctx.fillRect(PIVOT.x - 26, 56, 52, 20);
+
+  /* brilho da lâmpada */
+  const lamp = ctx.createRadialGradient(90, 40, 4, 90, 40, 150);
+  lamp.addColorStop(0, 'rgba(255,209,102,.35)');
+  lamp.addColorStop(1, 'rgba(255,209,102,0)');
+  ctx.fillStyle = lamp;
+  ctx.fillRect(0, 0, 260, 220);
+  ctx.font = '24px "Segoe UI Emoji", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('💡', 90, 40);
+
+  state.objects.forEach(o => { if (o !== state.grabbed) drawObject(o, t); });
+
+  if (state.phase === 'swing' && state.started){
+    const tgt = rayHit();
+    if (tgt){
+      ctx.strokeStyle = 'rgba(255,209,102,.9)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.arc(tgt.x, tgt.y, tgt.r + 8, 0, 7); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  /* corda e gancho */
+  const tip = tipPos();
+  ctx.strokeStyle = '#c9a06a';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(PIVOT.x, PIVOT.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(PIVOT.x + 1, PIVOT.y); ctx.lineTo(tip.x + 1, tip.y); ctx.stroke();
+  if (state.grabbed) drawObject(state.grabbed, t);
+
+  ctx.save();
+  ctx.translate(tip.x, tip.y);
+  ctx.rotate(state.angle - Math.PI / 2);
+  ctx.fillStyle = '#d8b25e';
+  ctx.beginPath();
+  ctx.moveTo(-4, -6); ctx.lineTo(4, -6); ctx.lineTo(10, 4); ctx.lineTo(4, 2); ctx.lineTo(0, 12); ctx.lineTo(-4, 2); ctx.lineTo(-10, 4); ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#8a6a2a'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+
+  /* partículas */
+  state.particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  state.popups.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '900 22px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.text, p.x, p.y);
+  });
+  ctx.globalAlpha = 1;
+
+  /* faixa da fase */
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  roundRect(16, 16, 330, 34, 8); ctx.fill();
+  ctx.fillStyle = '#ffd166';
+  ctx.font = '900 13px "Segoe UI", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('FASE ' + (state.level + 1) + ' · ' + LEVELS[state.level].goal.toUpperCase() + ' · ' + state.progress + '/' + state.target, 28, 37);
+}
+
+/* ================= LOOP ================= */
+let lastTs = 0, elapsed = 0;
+function loop(ts){
+  const dt = lastTs ? Math.min(2.5, (ts - lastTs) / 16.667) : 1;
+  lastTs = ts;
+  elapsed += dt / 60;
+  step(dt);
+  draw(elapsed);
+  requestAnimationFrame(loop);
+}
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  document.querySelector('.hud').inert = true;
+  $('#main').inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  document.querySelector('.hud').inert = false;
+  $('#main').inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= EVENTOS ================= */
+cv.addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
+$('#btnDrop').addEventListener('click', drop);
+$('#btnBomb').addEventListener('click', useBomb);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space'){
+    if (!state.started || state.phase !== 'swing') return;
+    if (!$('#a11yPanel').classList.contains('open')){
+      e.preventDefault();
+      if (!e.repeat) drop();
+    }
+  } else if (e.code === 'KeyD'){
+    if (state.started && state.grabbed && !$('#a11yPanel').classList.contains('open')){
+      e.preventDefault();
+      useBomb();
+    }
+  }
+});
+$('#btnStart').addEventListener('click', startGame);
+$('#btnAgain').addEventListener('click', startGame);
+$('#btnHub').addEventListener('click', goHub);
+$('#btnHubResult').addEventListener('click', goHub);
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yResult').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+loadLevel(0);
+state.started = false;
+renderDropBtn();
+renderHud();
+requestAnimationFrame(loop);
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

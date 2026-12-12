@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Lingua · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f4f1ea; --panel:#fffef9; --panel2:#eef4f1;
+    --ink:#22313a; --muted:#6d7d85; --line:#d9e2e0;
+    --teal:#4fb3a3; --blue:#5b8fd6; --amber:#e8b04b; --rose:#e58fa6; --violet:#9b8cd6;
+    --cc:#4fb3a3;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #e3f1ec 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #efe9f8 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--amber); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(244,241,234,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--amber); color:var(--ink); border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--teal)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+  .progress{height:5px; margin-top:8px; background:#dfe8e4; border-radius:99px 99px 0 0; overflow:hidden}
+  .progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--teal),var(--violet)); transition:width .25s}
+
+  /* ---------- LIÇÃO ---------- */
+  main{max-width:920px; margin:0 auto; padding:16px 16px 24px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+  .lesson{
+    background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:18px 20px 20px; box-shadow:0 10px 26px rgba(70,90,80,.08);
+  }
+  .lessonTop{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .modeChip{font-size:10.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:4px 10px; color:var(--muted)}
+  .qCount{margin-left:auto; font-size:10.5px; font-weight:800; color:var(--muted)}
+  .termBox{margin:18px 0 16px; display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center}
+  .qTerm{font-size:34px; line-height:1.15; font-weight:900; letter-spacing:-.4px; min-height:40px}
+  .qTerm.en{font-family:"Segoe UI",Georgia,serif}
+  .qTerm.listen{font-size:22px; color:var(--muted); font-weight:800}
+  .audioRow{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
+  .audioBtn{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:9px 16px; font-size:13px; font-weight:900; cursor:pointer;
+  }
+  .audioBtn:hover{border-color:var(--teal)}
+  .audioBtn[aria-pressed="true"]{background:#dff3ee; border-color:var(--teal)}
+  .options{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+  .opt{
+    display:flex; align-items:center; gap:10px; text-align:left; cursor:pointer;
+    background:var(--panel); border:2px solid var(--line); border-radius:12px;
+    padding:11px 12px; font-size:13.5px; font-weight:800; color:var(--ink);
+    transition:border-color .12s, background .12s, transform .12s;
+  }
+  .opt:hover:not(:disabled){border-color:var(--teal); transform:translateY(-1px)}
+  .opt .letter{
+    width:22px; height:22px; border-radius:7px; background:var(--panel2); border:1px solid var(--line);
+    display:grid; place-items:center; font-size:10.5px; font-weight:900; color:var(--muted); flex:none;
+  }
+  .opt .optTxt{min-width:0}
+  .opt.correct{border-color:#3fa97a; background:#def5e9}
+  .opt.correct .letter{background:#3fa97a; color:#fff; border-color:#3fa97a}
+  .opt.wrong{border-color:#d9667f; background:#fbe4e9}
+  .opt.wrong .letter{background:#d9667f; color:#fff; border-color:#d9667f}
+  .opt:disabled{cursor:default; opacity:.9}
+  .feedback{
+    margin-top:14px; background:var(--panel2); border:1px solid var(--line);
+    border-left:5px solid var(--teal); border-radius:12px; padding:12px 14px;
+    font-size:12.5px; line-height:1.45;
+  }
+  .feedback.bad{border-left-color:#d9667f}
+  .fbHead{font-size:14px; margin-bottom:6px}
+  .pair{margin-bottom:5px}
+  .pair b{font-size:14px}
+  .enRef{font-size:9.5px; font-weight:900; color:var(--muted); background:#e4ece8; border-radius:99px; padding:2px 6px; margin:0 2px}
+  .exTag{font-style:normal; font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)}
+  .cat{font-size:9px; font-weight:900; text-transform:uppercase; letter-spacing:.05em; background:#e4ece8; color:var(--muted); border-radius:99px; padding:2px 7px; margin-left:4px}
+  .example{margin-top:7px; font-style:italic; color:#3a5560}
+  .examplePt{color:var(--muted); font-size:11.5px}
+  .miniAudio{
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:9px; padding:6px 11px; font-size:11.5px; font-weight:900; cursor:pointer;
+  }
+  .miniAudio:hover{border-color:var(--teal)}
+  .feedback .audioRow{justify-content:flex-start; margin-top:9px}
+  .lessonFoot{display:flex; justify-content:flex-end; margin-top:12px}
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 22px; cursor:pointer;
+    background:var(--teal); color:#0d2620; font-weight:900; font-size:14px;
+    box-shadow:0 6px 16px rgba(79,179,163,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.04)}
+  .btnPrimary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:11px 16px; cursor:pointer; font-weight:800; font-size:13px;
+  }
+  .btnGhost:hover{border-color:var(--teal)}
+  .msg{
+    min-height:40px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--teal); color:#1f6b5c}
+  .msg.bad{border-left-color:#d9667f; color:#a1263c}
+  .msg.warn{border-left-color:var(--amber); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(30,40,40,.5); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:620px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(30,40,35,.3);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--amber); color:var(--ink); border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .diffs{display:flex; gap:8px; flex-wrap:wrap}
+  .diff{
+    flex:1; min-width:130px; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:12px; padding:9px 12px; font-weight:900; font-size:13px; cursor:pointer; text-align:left;
+  }
+  .diff small{font-weight:700; color:var(--muted); font-size:10.5px}
+  .diff[aria-pressed="true"]{border-color:var(--teal); background:#dff3ee}
+  .langRow{display:flex; gap:8px; flex-wrap:wrap}
+  .lang{
+    flex:1; min-width:110px; border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:12px; padding:9px 12px; font-weight:900; font-size:13px; cursor:pointer; text-align:left;
+  }
+  .lang:hover{border-color:var(--teal)}
+  .lang[aria-pressed="true"]{border-color:var(--teal); background:#dff3ee}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .voiceNote{font-size:11px; color:var(--muted); margin-top:8px}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+
+  /* ---------- RESULTADO ---------- */
+  .resTop{text-align:center; margin-bottom:14px}
+  .resTop .bigEmoji{font-size:58px; display:block; line-height:1.1}
+  .resTop h1{font-size:26px; margin:2px 0 4px}
+  .resScore{font-size:52px; font-weight:900; letter-spacing:-2px; line-height:1}
+  .resScore small{font-size:14px; letter-spacing:0; color:var(--muted); font-weight:800}
+  .resGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:16px 0}
+  .resGrid div{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:9px; text-align:center}
+  .resGrid b{display:block; font-size:19px}
+  .resGrid span{font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  details.review{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:6px}
+  details.review summary{cursor:pointer; font-weight:900; font-size:12.5px}
+  .reviewList{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .reviewList li{border-top:1px solid var(--line); padding-top:9px; font-size:11.5px; line-height:1.4}
+  .reviewList li:first-child{border-top:0; padding-top:0}
+  .reviewList b{font-size:12.5px}
+  .reviewList .tag{font-size:9px; font-weight:900; background:#e4ece8; border-radius:99px; padding:2px 6px; margin-left:5px; color:var(--muted)}
+  .reviewList p{margin-top:3px; color:var(--muted)}
+  .reviewList .revState{font-weight:900}
+  .reviewList .revState.ok{color:#1f6b4e}
+  .reviewList .revState.bad{color:#a1263c}
+  .reviewList .miniAudio{margin-top:6px}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--teal); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --teal:#8cf0d8; --blue:#9cc7ff; --rose:#ffb0c6; --amber:#ffe08a; --violet:#cdb4ff;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast .opt.correct{background:#123322; color:#fff}
+  .a11y-contrast .opt.wrong{background:#3a1420; color:#fff}
+  .a11y-contrast .cat{background:#222}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.bad{color:#ffb3c2}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-big .qTerm{font-size:40px} .a11y-big .opt{font-size:15.5px} .a11y-big .msg{font-size:14px}
+  .a11y-big .feedback{font-size:14px} .a11y-big .rules{font-size:13.5px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .lesson{padding:13px 12px 15px; border-radius:14px}
+    .qTerm{font-size:25px}
+    .options{grid-template-columns:1fr}
+    .opt{font-size:13px; padding:10px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+    .resGrid{grid-template-columns:repeat(2,1fr)}
+    .resScore{font-size:44px}
+    .feedback{padding:10px 11px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para a lição</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">🗣️ Nuvem Lingua <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Sessão</span><b id="statRound">0/8</b></div>
+    <div class="stat"><span>Pontos</span><b id="statScore">0</b></div>
+    <div class="stat"><span>Combo</span><b id="statCombo">x0</b></div>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="progressFill"></i></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="lesson" aria-label="Rodada de aprendizado">
+    <div class="lessonTop">
+      <span class="modeChip" id="modeChip">EN → PT</span>
+      <span class="qCount" id="qCount">1 de 8</span>
+    </div>
+
+    <div class="termBox">
+      <p class="qTerm" id="qTerm" lang="en"></p>
+      <div class="audioRow" id="qAudio">
+        <button class="audioBtn" id="btnSpeak" type="button">🔊 Ouvir</button>
+        <button class="audioBtn" id="btnSlow" type="button" aria-pressed="false" title="Falar mais devagar">🐢 Devagar</button>
+        <button class="audioBtn" id="btnReveal" type="button" hidden>👀 Mostrar termo</button>
+      </div>
+    </div>
+
+    <div class="options" id="options" role="group" aria-label="Escolha a resposta"></div>
+
+    <div class="feedback" id="feedback" hidden aria-live="polite"></div>
+
+    <div class="lessonFoot">
+      <button class="btnPrimary" id="btnNext" type="button" hidden>Próximo ▶</button>
+    </div>
+  </section>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Ouça a palavra quando quiser e escolha a resposta.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">🗣️</span>
+      <h1 id="startTitle">Nuvem Lingua</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">Vocabulário técnico de AWS em inglês, sem pressa e sem cobrança de fluência: o objetivo é você reconhecer e entender os termos do exame.</p>
+
+    <h2>Idioma de estudo</h2>
+    <div class="langRow" role="group" aria-label="Idioma de estudo">
+      <button class="lang" type="button" data-lang="en" aria-pressed="true">🇺🇸 Inglês</button>
+      <button class="lang" type="button" data-lang="es" aria-pressed="false">🇪🇸 Espanhol</button>
+      <button class="lang" type="button" data-lang="fr" aria-pressed="false">🇫🇷 Francês</button>
+    </div>
+    <p class="voiceNote">As frases de exemplo ficam em inglês, a língua da documentação da AWS.</p>
+
+    <h2>Duração da sessão</h2>
+    <div class="diffs" role="group" aria-label="Duração da sessão">
+      <button class="diff" type="button" data-len="6" aria-pressed="false">🐣 Curta <small>6 termos</small></button>
+      <button class="diff" type="button" data-len="8" aria-pressed="true">📚 Padrão <small>8 termos</small></button>
+      <button class="diff" type="button" data-len="10" aria-pressed="false">🌙 Longa <small>10 termos</small></button>
+    </div>
+
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Três tipos de rodada: <b>inglês → português</b>, <b>português → inglês</b> e <b>🎧 escuta</b>.</li>
+      <li>Use <b>🔊 Ouvir</b> para repetir a pronúncia quantas vezes quiser.</li>
+      <li>Errou? Você vê a resposta certa e a explicação na hora.</li>
+      <li>Sem cronômetro: o ritmo é seu.</li>
+    </ul>
+    <p class="voiceNote">A pronúncia usa a voz do seu navegador; a qualidade depende das vozes em inglês instaladas no sistema.</p>
+
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar sessão ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="overlay hidden" id="resultScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="resTop">
+      <span class="bigEmoji" id="resEmoji" aria-hidden="true">🌟</span>
+      <h1 id="resTitle">Sessão concluída!</h1>
+      <div class="resScore" id="resScore">0 <small>pontos</small></div>
+    </div>
+    <div class="resGrid" id="resGrid"></div>
+    <details class="review" id="resReviewBox">
+      <summary id="resReviewSummary">Revisar termos</summary>
+      <ul class="reviewList" id="resReview"></ul>
+    </details>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnRestart" type="button">Nova sessão 🔁</button>
+      <button class="btnGhost" id="btnHubResult" type="button">🏠 Voltar ao hub</button>
+      <button class="btnGhost" id="btnA11yResult" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= TERMOS ================= */
+const LANG_CATS = {
+  conceito:{label:'Conceito', css:'--teal'},
+  arquitetura:{label:'Arquitetura', css:'--blue'},
+  servico:{label:'Serviço', css:'--violet'},
+  seguranca:{label:'Segurança', css:'--rose'},
+  custos:{label:'Custos', css:'--amber'},
+};
+
+const LANGS = {
+  en:{label:'Inglês', flag:'🇺🇸', code:'en-US', short:'EN'},
+  es:{label:'Espanhol', flag:'🇪🇸', code:'es-ES', short:'ES'},
+  fr:{label:'Francês', flag:'🇫🇷', code:'fr-FR', short:'FR'},
+};
+
+const TERMS = [
+  {en:'High availability', es:'alta disponibilidad', fr:'haute disponibilité', pt:'alta disponibilidade', cat:'conceito', explain:'Manter o sistema funcionando mesmo quando parte da infraestrutura falha.', example:'Design for high availability across multiple Availability Zones.', examplePt:'Projete para alta disponibilidade em várias zonas de disponibilidade.'},
+  {en:'Fault tolerance', es:'tolerancia a fallos', fr:'tolérance aux pannes', pt:'tolerância a falhas', cat:'conceito', explain:'Continuar operando sem interrupção quando um componente falha.', example:'Fault tolerance requires redundancy at every critical layer.', examplePt:'Tolerância a falhas exige redundância em cada camada crítica.'},
+  {en:'Scalability', es:'escalabilidad', fr:'évolutivité', pt:'escalabilidade', cat:'conceito', explain:'Capacidade de crescer (ou encolher) conforme a demanda aumenta ou diminui.', example:'Horizontal scalability means adding more instances instead of bigger ones.', examplePt:'Escalabilidade horizontal significa adicionar mais instâncias em vez de maiores.'},
+  {en:'Elasticity', es:'elasticidad', fr:'élasticité', pt:'elasticidade', cat:'conceito', explain:'Ajustar os recursos automaticamente à demanda, pagando pelo que usar.', example:'Elasticity lets the workload shrink at night and grow at peak hours.', examplePt:'A elasticidade deixa a carga encolher à noite e crescer nos horários de pico.'},
+  {en:'Durability', es:'durabilidad', fr:'durabilité', pt:'durabilidade', cat:'conceito', explain:'Garantia de que os dados continuam existindo mesmo com falhas de hardware.', example:'Amazon S3 is designed for eleven nines of durability.', examplePt:'O Amazon S3 é projetado para onze noves de durabilidade.'},
+  {en:'Latency', es:'latencia', fr:'latence', pt:'latência', cat:'arquitetura', explain:'Tempo entre o pedido e a resposta; quanto menor, melhor a experiência.', example:'Use edge locations to reduce latency for global users.', examplePt:'Use locais de borda para reduzir a latência dos usuários globais.'},
+  {en:'Throughput', es:'rendimiento', fr:'débit', pt:'vazão', cat:'arquitetura', explain:'Quantidade de dados ou requisições processadas por segundo.', example:'The queue absorbs spikes without losing throughput.', examplePt:'A fila absorve picos sem perder vazão.'},
+  {en:'Load balancing', es:'balanceo de carga', fr:'équilibrage de charge', pt:'balanceamento de carga', cat:'arquitetura', explain:'Distribuir o tráfego entre vários servidores para ninguém sobrecarregar.', example:'A load balancer spreads requests across healthy instances.', examplePt:'Um balanceador distribui requisições entre instâncias saudáveis.'},
+  {en:'Serverless', es:'sin servidor', fr:'sans serveur', pt:'sem servidor', cat:'servico', explain:'Executar código sem administrar servidores; a nuvem cuida da infraestrutura.', example:'Lambda is a serverless compute service.', examplePt:'O Lambda é um serviço de computação sem servidor.'},
+  {en:'Pay-as-you-go', es:'pago por uso', fr:"paiement à l'usage", pt:'pague pelo uso', cat:'custos', explain:'Modelo de cobrança em que você paga apenas pelo que consumir.', example:'Pay-as-you-go pricing avoids upfront hardware costs.', examplePt:'O preço pague pelo uso evita custos de hardware antecipados.'},
+  {en:'On-demand', es:'bajo demanda', fr:'à la demande', pt:'sob demanda', cat:'custos', explain:'Recursos disponibilizados quando você precisa, sem reserva prévia.', example:'On-demand instances are a good fit for unpredictable workloads.', examplePt:'Instâncias sob demanda servem bem para cargas imprevisíveis.'},
+  {en:'Edge location', es:'ubicación de borde', fr:'point de présence', pt:'local de borda', cat:'arquitetura', explain:'Ponto de presença da CDN perto do usuário, usado para cache.', example:'CloudFront caches content at the edge location closest to the user.', examplePt:'O CloudFront guarda conteúdo no local de borda mais perto do usuário.'},
+  {en:'Availability Zone', es:'zona de disponibilidad', fr:'zone de disponibilité', pt:'zona de disponibilidade', cat:'arquitetura', explain:'Um ou mais datacenters isolados dentro de uma região.', example:'Deploy across two Availability Zones for resilience.', examplePt:'Implante em duas zonas de disponibilidade para resiliência.'},
+  {en:'Region', es:'región', fr:'région', pt:'região', cat:'arquitetura', explain:'Área geográfica com múltiplas zonas de disponibilidade.', example:'Choose a region close to your users.', examplePt:'Escolha uma região perto dos seus usuários.'},
+  {en:'Shared responsibility model', es:'modelo de responsabilidad compartida', fr:'modèle de responsabilité partagée', pt:'modelo de responsabilidade compartilhada', cat:'seguranca', explain:'A AWS cuida da segurança DA nuvem; você cuida da segurança NA nuvem.', example:'Under the shared responsibility model, patching the guest OS is on you.', examplePt:'No modelo de responsabilidade compartilhada, atualizar o sistema convidado é sua parte.'},
+  {en:'Least privilege', es:'privilegio mínimo', fr:'moindre privilège', pt:'privilégio mínimo', cat:'seguranca', explain:'Dar a cada pessoa apenas as permissões necessárias para a tarefa.', example:'Apply least privilege to every IAM role.', examplePt:'Aplique privilégio mínimo em cada papel do IAM.'},
+  {en:'Encryption at rest', es:'cifrado en reposo', fr:'chiffrement au repos', pt:'criptografia em repouso', cat:'seguranca', explain:'Proteger os dados guardados, quando não estão em trânsito.', example:'KMS keys provide encryption at rest for the database.', examplePt:'Chaves do KMS fornecem criptografia em repouso para o banco.'},
+  {en:'Encryption in transit', es:'cifrado en tránsito', fr:'chiffrement en transit', pt:'criptografia em trânsito', cat:'seguranca', explain:'Proteger os dados enquanto trafegam entre sistemas.', example:'TLS provides encryption in transit between client and server.', examplePt:'O TLS fornece criptografia em trânsito entre cliente e servidor.'},
+  {en:'Identity and Access Management', es:'gestión de identidades y accesos', fr:'gestion des identités et des accès', pt:'gerenciamento de identidade e acesso', cat:'seguranca', explain:'Serviço que controla usuários, papéis e permissões.', example:'IAM policies decide who can call each API.', examplePt:'As políticas do IAM decidem quem pode chamar cada API.'},
+  {en:'Object storage', es:'almacenamiento de objetos', fr:"stockage d'objets", pt:'armazenamento de objetos', cat:'servico', explain:'Guardar arquivos inteiros com metadados, como fotos e PDFs.', example:'S3 is the classic object storage service.', examplePt:'O S3 é o serviço clássico de armazenamento de objetos.'},
+  {en:'Relational database', es:'base de datos relacional', fr:'base de données relationnelle', pt:'banco de dados relacional', cat:'servico', explain:'Banco com tabelas, chaves e consultas SQL.', example:'RDS manages a relational database for you.', examplePt:'O RDS gerencia um banco de dados relacional por você.'},
+  {en:'Message queue', es:'cola de mensajes', fr:"file d'attente de messages", pt:'fila de mensagens', cat:'servico', explain:'Buffer que desacopla quem produz de quem processa.', example:'SQS stores messages in a message queue.', examplePt:'O SQS guarda mensagens em uma fila de mensagens.'},
+  {en:'Auto scaling', es:'escalado automático', fr:"mise à l'échelle automatique", pt:'escala automática', cat:'servico', explain:'Ajustar a quantidade de servidores conforme a demanda.', example:'Auto scaling adds capacity when CPU passes the threshold.', examplePt:'A escala automática adiciona capacidade quando a CPU passa do limite.'},
+  {en:'Monitoring and observability', es:'monitoreo y observabilidad', fr:'surveillance et observabilité', pt:'monitoramento e observabilidade', cat:'conceito', explain:'Entender a saúde do sistema por métricas, logs e traços.', example:'Monitoring and observability help you find problems before users do.', examplePt:'Monitoramento e observabilidade ajudam a achar problemas antes dos usuários.'},
+  {en:'Disaster recovery', es:'recuperación ante desastres', fr:'reprise après sinistre', pt:'recuperação de desastre', cat:'conceito', explain:'Plano para voltar a operar depois de um evento grave.', example:'A disaster recovery plan defines RTO and RPO.', examplePt:'Um plano de recuperação de desastre define RTO e RPO.'},
+];
+
+/* ================= UTIL ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.55, 'triangle', 0.011);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.8, 'sine', 0.013);
+      step++;
+    }, 520);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    correct: () => [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.14, 'sine', 0.03, i * 0.09)),
+    wrong: () => { tone(220, 0.18, 'triangle', 0.03); tone(174.61, 0.22, 'triangle', 0.03, 0.12); },
+    hint: () => tone(880, 0.08, 'sine', 0.03),
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'sine', 0.03, i * 0.12)),
+  };
+})();
+
+/* ================= VOZ ================= */
+function speak(text, slow, langKey){
+  if (!('speechSynthesis' in window)){
+    feedback('Seu navegador não oferece voz. Tente no Chrome ou no Edge.', 'warn');
+    return;
+  }
+  try {
+    const L = LANGS[langKey] || LANGS.en;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = L.code;
+    u.rate = slow ? 0.62 : 0.9;
+    u.pitch = 1;
+    const voices = speechSynthesis.getVoices();
+    const prefix = L.code.slice(0, 2).toLowerCase();
+    const v = voices.find(v => v.lang.toLowerCase().replace('_', '-') === L.code.toLowerCase())
+          || voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+    sfx.click();
+  } catch (e) {}
+}
+
+/* ================= ESTADO ================= */
+const MODES = ['en2pt', 'pt2en', 'listen'];
+const state = {
+  started:false, length:8, idx:0, score:0, combo:0, bestCombo:0,
+  correct:0, wrong:0, answered:false, selected:null, slow:false, revealed:false, lang:'en',
+  modes:MODES, deck:[], options:[], round:null, results:[],
+};
+
+/* ================= ELEMENTOS ================= */
+const hud = document.querySelector('.hud');
+const mainEl = $('#main');
+const startScreen = $('#startScreen');
+const resultScreen = $('#resultScreen');
+
+/* ================= RENDER ================= */
+function feedback(text, kind){
+  const el = $('#feedback');
+  el.hidden = false;
+  el.className = 'feedback' + (kind === 'bad' ? ' bad' : '');
+  el.innerHTML = text;
+}
+
+function msg(text, kind){
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function renderHud(){
+  $('#statRound').textContent = Math.min(state.idx + 1, state.length) + '/' + state.length;
+  $('#statScore').textContent = state.score;
+  $('#statCombo').textContent = 'x' + state.combo;
+  $('#progressFill').style.width = (state.idx / state.length * 100) + '%';
+}
+
+function termInLang(t){ return state.lang === 'en' ? t.en : t[state.lang]; }
+
+function renderRound(){
+  const term = state.deck[state.idx];
+  const mode = state.modes[state.idx % state.modes.length];
+  const L = LANGS[state.lang];
+  state.round = {term, mode};
+  state.answered = false;
+  state.selected = null;
+  state.revealed = false;
+  $('#btnReveal').hidden = true;
+
+  $('#modeChip').textContent = mode === 'en2pt' ? L.flag + ' ' + L.short + ' → PT'
+    : mode === 'pt2en' ? 'PT → ' + L.short
+    : '🎧 Escuta · ' + L.short;
+  $('#qCount').textContent = (state.idx + 1) + ' de ' + state.length;
+
+  const qTerm = $('#qTerm');
+  const audio = $('#qAudio');
+  if (mode === 'en2pt'){
+    qTerm.textContent = termInLang(term);
+    qTerm.lang = L.code;
+    qTerm.className = 'qTerm en';
+    audio.hidden = false;
+    $('#btnSpeak').hidden = false;
+  } else if (mode === 'pt2en'){
+    qTerm.textContent = term.pt;
+    qTerm.lang = 'pt-BR';
+    qTerm.className = 'qTerm';
+    audio.hidden = true;
+  } else {
+    qTerm.textContent = '🎧 Ouça o termo';
+    qTerm.lang = '';
+    qTerm.className = 'qTerm listen';
+    audio.hidden = false;
+    $('#btnSpeak').hidden = false;
+    $('#btnReveal').hidden = false;
+  }
+
+  const others = shuffle(TERMS.filter(t => t !== term)).slice(0, 3);
+  const labels = mode === 'en2pt'
+    ? [term.pt].concat(others.map(t => t.pt))
+    : [termInLang(term)].concat(others.map(termInLang));
+  state.options = shuffle(labels);
+
+  const optLang = mode === 'en2pt' ? 'pt-BR' : L.code;
+  $('#options').innerHTML = state.options.map((o, i) =>
+    '<button class="opt" type="button" data-i="' + i + '">' +
+      '<span class="letter" aria-hidden="true">' + 'ABCD'[i] + '</span>' +
+      '<span class="optTxt" lang="' + optLang + '">' + esc(o) + '</span>' +
+    '</button>'
+  ).join('');
+
+  $('#btnNext').hidden = true;
+  const fb = $('#feedback');
+  fb.hidden = true;
+  fb.innerHTML = '';
+  renderHud();
+
+  if (mode === 'listen') setTimeout(() => speak(termInLang(term), state.slow, state.lang), 250);
+}
+
+function answer(i){
+  if (!state.started || state.answered) return;
+  state.answered = true;
+  state.selected = i;
+  const term = state.round.term;
+  const mode = state.round.mode;
+  const correctLabel = mode === 'en2pt' ? term.pt : termInLang(term);
+  const chosen = state.options[i];
+  const isCorrect = chosen === correctLabel;
+  let pts = 0;
+
+  if (isCorrect){
+    pts = (state.revealed ? 5 : 10) + state.combo * 2;
+    state.score += pts;
+    state.combo++;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.correct++;
+    sfx.correct();
+  } else {
+    state.combo = 0;
+    state.wrong++;
+    sfx.wrong();
+  }
+  state.results.push({term, mode, correct:isCorrect});
+
+  $$('.opt').forEach(b => {
+    const bi = Number(b.dataset.i);
+    b.disabled = true;
+    if (state.options[bi] === correctLabel) b.classList.add('correct');
+    else if (bi === i) b.classList.add('wrong');
+  });
+
+  const cat = LANG_CATS[term.cat];
+  const L = LANGS[state.lang];
+  const target = termInLang(term);
+  const enRef = state.lang !== 'en' ? ' <span class="enRef">EN: ' + esc(term.en) + '</span>' : '';
+  feedback(
+    '<div class="fbHead"><b>' + (isCorrect ? '✅ Correto! +' + pts : '❌ Quase! A resposta era “' + esc(correctLabel) + '”') + '</b></div>' +
+    '<p class="pair"><b lang="' + L.code + '">' + esc(target) + '</b>' + enRef + ' = ' + esc(term.pt) + ' <span class="cat">' + cat.label + '</span></p>' +
+    '<p>' + esc(term.explain) + '</p>' +
+    '<p class="example" lang="en">“' + esc(term.example) + '” <span class="exTag">exemplo em inglês</span></p>' +
+    '<p class="examplePt">' + esc(term.examplePt) + '</p>' +
+    '<div class="audioRow">' +
+      '<button class="miniAudio" type="button" data-speak="' + esc(target) + '" data-lang="' + state.lang + '">🔊 Ouvir termo (' + L.short + ')</button>' +
+      '<button class="miniAudio" type="button" data-speak="' + esc(term.example) + '" data-lang="en">🔊 Ouvir exemplo (EN)</button>' +
+    '</div>'
+  );
+  $('#btnNext').hidden = false;
+  $('#btnNext').focus();
+  renderHud();
+}
+
+function nextRound(){
+  state.idx++;
+  if (state.idx >= state.length){ endSession(); return; }
+  renderRound();
+  msg('Ouça quando quiser e escolha a resposta.', '');
+  $('#qTerm').focus && $('#qTerm').focus();
+}
+
+function endSession(){
+  state.started = false;
+  sfx.stopMusic();
+  sfx.win();
+  showResult();
+}
+
+function showResult(){
+  const total = Math.max(1, state.correct + state.wrong);
+  const acc = Math.round(state.correct / total * 100);
+  const emoji = acc >= 80 ? '🏆' : acc >= 60 ? '🌟' : '🌱';
+  const title = acc >= 80 ? 'Ótima escuta!' : acc >= 60 ? 'Bom caminho!' : 'Sessão de aprendizado';
+  $('#resEmoji').textContent = emoji;
+  $('#resTitle').textContent = title;
+  $('#resScore').innerHTML = state.score + ' <small>pontos</small>';
+  $('#resGrid').innerHTML =
+    '<div><b>' + state.correct + '</b><span>Acertos</span></div>' +
+    '<div><b>' + state.wrong + '</b><span>Erros</span></div>' +
+    '<div><b>x' + state.bestCombo + '</b><span>Combo máx.</span></div>' +
+    '<div><b>' + acc + '%</b><span>Precisão</span></div>';
+
+  const seen = new Set(), review = [];
+  state.results.forEach(r => {
+    if (!seen.has(r.term.en)){ seen.add(r.term.en); review.push(r); }
+  });
+  const box = $('#resReviewBox');
+  if (review.length){
+    box.hidden = false;
+    $('#resReviewSummary').textContent = 'Revisar termos (' + review.length + ')';
+    $('#resReview').innerHTML = review.map(r => {
+      const t = r.term;
+      const target = termInLang(t);
+      return '<li>' +
+        '<b lang="' + LANGS[state.lang].code + '">' + esc(target) + '</b>' +
+        (state.lang !== 'en' ? '<span class="tag">EN: ' + esc(t.en) + '</span>' : '') +
+        ' = ' + esc(t.pt) + '<span class="tag">' + LANG_CATS[t.cat].label + '</span>' +
+        '<p>' + esc(t.explain) + '</p>' +
+        '<p class="revState ' + (r.correct ? 'ok' : 'bad') + '">' + (r.correct ? '✅ você acertou' : '❌ revise este') + '</p>' +
+        '<button class="miniAudio" type="button" data-speak="' + esc(target) + '" data-lang="' + state.lang + '">🔊 Ouvir</button>' +
+      '</li>';
+    }).join('');
+  } else {
+    box.hidden = true;
+  }
+  resultScreen.classList.remove('hidden');
+  $('#btnRestart').focus();
+}
+
+/* ================= SESSÃO ================= */
+function startSession(length){
+  state.started = true;
+  state.length = length;
+  state.idx = 0;
+  state.score = 0; state.combo = 0; state.bestCombo = 0;
+  state.correct = 0; state.wrong = 0;
+  state.answered = false; state.selected = null;
+  state.results = [];
+  state.modes = ('speechSynthesis' in window) ? MODES : ['en2pt', 'pt2en'];
+  state.deck = shuffle(TERMS.slice()).slice(0, length);
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  renderRound();
+  msg('Ouça quando quiser e escolha a resposta.', '');
+  sfx.unlock();
+  sfx.startMusic();
+  mainEl.focus();
+}
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  hud.inert = true;
+  mainEl.inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  hud.inert = false;
+  mainEl.inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= EVENTOS ================= */
+$('#options').addEventListener('click', e => {
+  const b = e.target.closest('.opt');
+  if (b) answer(Number(b.dataset.i));
+});
+$('#btnNext').addEventListener('click', nextRound);
+$('#btnSpeak').addEventListener('click', () => {
+  if (state.round) speak(termInLang(state.round.term), state.slow, state.lang);
+});
+$('#btnSlow').addEventListener('click', () => {
+  state.slow = !state.slow;
+  $('#btnSlow').setAttribute('aria-pressed', String(state.slow));
+  sfx.click();
+  if (state.round) speak(termInLang(state.round.term), state.slow, state.lang);
+});
+$('#btnReveal').addEventListener('click', () => {
+  if (!state.round || state.answered) return;
+  state.revealed = true;
+  const q = $('#qTerm');
+  q.textContent = termInLang(state.round.term);
+  q.lang = LANGS[state.lang].code;
+  q.className = 'qTerm en';
+  $('#btnReveal').hidden = true;
+  msg('Termo revelado: a rodada vale 5 pontos de base.', 'warn');
+  sfx.click();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-speak]');
+  if (b) speak(b.dataset.speak, state.slow, b.dataset.lang || state.lang);
+});
+$('#btnHub').addEventListener('click', goHub);
+$('#btnHubResult').addEventListener('click', goHub);
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+$$('.diff').forEach(btn => btn.addEventListener('click', () => {
+  $$('.diff').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  sfx.click();
+}));
+$$('.lang').forEach(btn => btn.addEventListener('click', () => {
+  state.lang = btn.dataset.lang;
+  try { localStorage.setItem('nuvemLang', state.lang); } catch (e) {}
+  $$('.lang').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  sfx.click();
+}));
+$('#btnStart').addEventListener('click', () => {
+  const d = document.querySelector('.diff[aria-pressed="true"]');
+  startSession(Number(d ? d.dataset.len : 8));
+});
+$('#btnRestart').addEventListener('click', () => startSession(state.length));
+
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yResult').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+try { const saved = localStorage.getItem('nuvemLang'); if (saved && LANGS[saved]) state.lang = saved; } catch (e) {}
+$$('.lang').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+renderHud();
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

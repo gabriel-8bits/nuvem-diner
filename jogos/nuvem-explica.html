@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Explica · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f4f1ea; --panel:#fffef9; --panel2:#eef3ee; --ink:#22313a; --muted:#6d7d85; --line:#d9e2e0;
+    --teal:#4fb3a3; --blue:#5b8fd6; --amber:#e8b04b; --rose:#e58fa6; --violet:#9b8cd6; --green:#5fd3a6; --red:#ef6a6a;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #e3f1ec 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #efe9f8 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--amber); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(244,241,234,.93); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--amber); color:var(--ink); border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--teal)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 9px}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+
+  /* ---------- LAYOUT ---------- */
+  main{max-width:980px; margin:0 auto; padding:14px 16px 24px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+
+  .serviceCard{
+    display:flex; align-items:center; gap:12px;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--teal);
+    border-radius:16px; padding:13px 15px; box-shadow:0 8px 22px rgba(70,90,70,.07);
+  }
+  .serviceCard .sIcon{font-size:34px; line-height:1}
+  .serviceCard .sMain{min-width:0; flex:1}
+  .serviceCard .sTag{font-size:9.5px; font-weight:900; letter-spacing:.07em; text-transform:uppercase; color:var(--muted)}
+  .serviceCard .sName{font-size:19px; font-weight:900; letter-spacing:-.2px}
+  .serviceCard .sCat{font-size:10px; font-weight:800; color:var(--teal); text-transform:uppercase; letter-spacing:.05em}
+  .serviceCard .sCount{font-size:10.5px; font-weight:800; color:var(--muted); white-space:nowrap}
+
+  .writeCard{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:13px 15px; box-shadow:0 8px 22px rgba(70,90,70,.07)}
+  .writeCard label{display:block; font-size:11px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+  textarea#answer{
+    width:100%; min-height:112px; resize:vertical; padding:11px 12px;
+    border:1.5px solid var(--line); border-radius:11px; background:#fff;
+    font-family:inherit; font-size:13.5px; line-height:1.5; color:var(--ink);
+  }
+  textarea#answer:focus{outline:none; border-color:var(--teal)}
+  .writeFoot{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:9px}
+  .counter{font-size:10.5px; font-weight:800; color:var(--muted); margin-left:auto}
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 20px; cursor:pointer;
+    background:var(--teal); color:#082420; font-weight:900; font-size:13.5px;
+    box-shadow:0 6px 16px rgba(79,179,163,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.04)}
+  .btnPrimary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:10px 14px; cursor:pointer; font-weight:800; font-size:12.5px;
+  }
+  .btnGhost:hover{border-color:var(--teal)}
+
+  /* ---------- RESULTADO DA IA ---------- */
+  .aiCard{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 15px; box-shadow:0 8px 22px rgba(70,90,70,.07)}
+  .aiHead{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .scoreCircle{
+    width:92px; height:92px; border-radius:50%; flex:none;
+    background:conic-gradient(var(--teal) 0 0%, #e4ece8 0% 100%);
+    display:grid; place-items:center;
+  }
+  .scoreCircle .inner{
+    width:70px; height:70px; border-radius:50%; background:var(--panel);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .scoreCircle b{font-size:23px; line-height:1; letter-spacing:-1px}
+  .scoreCircle span{font-size:8.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .aiVerdict{flex:1; min-width:180px}
+  .aiVerdict h2{font-size:16px; margin-bottom:3px}
+  .aiVerdict p{font-size:12px; color:var(--muted); line-height:1.45}
+  .dims{display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin:13px 0}
+  .dim{background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:7px 8px}
+  .dim span{display:block; font-size:8.5px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:4px}
+  .dim .bar{height:7px; background:#dde7e2; border-radius:99px; overflow:hidden}
+  .dim .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--red),var(--amber),var(--teal)); border-radius:99px}
+  .dim b{display:block; font-size:10px; margin-top:3px; color:var(--muted)}
+  .aiNotes{margin:0; padding-left:17px; font-size:12px; line-height:1.55; color:var(--muted)}
+  .aiNotes b{color:var(--ink)}
+  .modelBox{margin-top:11px; background:#eef8f4; border:1px solid #cfe6dd; border-left:4px solid var(--teal); border-radius:10px; padding:10px 12px; font-size:12px; line-height:1.5; color:#2b5a4e}
+  .modelBox b{display:block; font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:#1f6b5c; margin-bottom:4px}
+  .aiActions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+
+  .msg{
+    min-height:38px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--green); color:#1f6b4e}
+  .msg.warn{border-left-color:var(--amber); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,45,35,.5); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,50,35,.3);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--amber); color:var(--ink); border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .quote{
+    background:var(--panel2); border-left:4px solid var(--amber); border-radius:10px;
+    padding:10px 13px; font-size:12.5px; line-height:1.5; color:var(--muted); font-style:italic; margin-bottom:14px;
+  }
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .noteSmall{font-size:11px; color:var(--muted); margin-top:8px; line-height:1.45}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+
+  /* ---------- RESULTADO FINAL ---------- */
+  .resTop{text-align:center; margin-bottom:14px}
+  .resTop .bigEmoji{font-size:58px; display:block; line-height:1.1}
+  .resTop h1{font-size:26px; margin:2px 0 4px}
+  .resScore{font-size:52px; font-weight:900; letter-spacing:-2px; line-height:1}
+  .resScore small{font-size:14px; letter-spacing:0; color:var(--muted); font-weight:800}
+  .resGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0}
+  .resGrid div{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:9px; text-align:center}
+  .resGrid b{display:block; font-size:19px}
+  .resGrid span{font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  .reviewList{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .reviewList li{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:9px 11px; font-size:11.5px; line-height:1.4}
+  .reviewList .rvName{font-weight:900; font-size:12.5px}
+  .reviewList .rvScore{float:right; font-weight:900; color:var(--teal)}
+  .reviewList .rvTip{color:var(--muted); margin-top:3px}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--teal); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --teal:#8cf0d8; --blue:#9cc7ff; --rose:#ffb0c6; --amber:#ffe08a; --violet:#cdb4ff;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast textarea#answer{background:#000; color:#fff}
+  .a11y-contrast .modelBox{background:#0d1f1a; color:#d8fff2; border-color:#4f7a6e}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-big .aiNotes{font-size:14px} .a11y-big .msg{font-size:14px} .a11y-big .rules{font-size:13.5px}
+  .a11y-big textarea#answer{font-size:15.5px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .dims{grid-template-columns:repeat(2,1fr)}
+    .scoreCircle{width:78px; height:78px}
+    .scoreCircle .inner{width:58px; height:58px}
+    .scoreCircle b{font-size:19px}
+    .serviceCard{padding:11px 12px}
+    .serviceCard .sIcon{font-size:28px}
+    .serviceCard .sName{font-size:17px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+    .resGrid{grid-template-columns:repeat(2,1fr)}
+    .resScore{font-size:44px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o jogo</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">💡 Nuvem Explica <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Serviço</span><b id="statRound">1/5</b></div>
+    <div class="stat"><span>Pontos</span><b id="statScore">0</b></div>
+    <div class="stat"><span>Melhor clareza</span><b id="statBest">0%</b></div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="serviceCard" aria-label="Serviço da vez">
+    <span class="sIcon" id="svcIcon" aria-hidden="true">📦</span>
+    <div class="sMain">
+      <span class="sTag">Descreva este serviço</span>
+      <div class="sName" id="svcName">S3</div>
+      <span class="sCat" id="svcCat">Armazenamento</span>
+    </div>
+    <span class="sCount" id="svcCount">1 de 5</span>
+  </section>
+
+  <section class="writeCard">
+    <label for="answer">Sua descrição (sem pressa, escreva como explicaria para um colega)</label>
+    <textarea id="answer" maxlength="700" placeholder="O que é, como funciona, quando usar e um exemplo..."></textarea>
+    <div class="writeFoot">
+      <button class="btnPrimary" id="btnEval" type="button">🤖 Avaliar clareza</button>
+      <button class="btnGhost" id="btnSkip" type="button">Pular serviço</button>
+      <span class="counter" id="counter">0/700</span>
+    </div>
+  </section>
+
+  <section class="aiCard" id="aiCard" hidden aria-live="polite">
+    <div class="aiHead">
+      <div class="scoreCircle" id="scoreCircle"><div class="inner"><b id="scoreVal">0%</b><span>clareza</span></div></div>
+      <div class="aiVerdict">
+        <h2 id="verdictTitle">No caminho!</h2>
+        <p id="verdictText"></p>
+      </div>
+    </div>
+    <div class="dims" id="dims"></div>
+    <ul class="aiNotes" id="aiNotes"></ul>
+    <div class="modelBox"><b>Descrição de referência</b><span id="modelText"></span></div>
+    <div class="aiActions">
+      <button class="btnPrimary" id="btnNext" type="button">Próximo serviço ▶</button>
+      <button class="btnGhost" id="btnRetry" type="button">Tentar melhorar 🔁</button>
+    </div>
+  </section>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Escolha as palavras certas: descrever bem já resolve metade do problema.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">💡</span>
+      <h1 id="startTitle">Nuvem Explica</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">Se você consegue descrever um problema com clareza, já resolveu metade dele. Aqui você descreve um serviço AWS e uma IA local avalia a clareza do seu texto.</p>
+    <blockquote class="quote">“Um problema bem descrito é meio problema resolvido.”</blockquote>
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Aparece um serviço AWS. Descreva <b>o que é</b>, <b>como funciona</b>, <b>quando usar</b> e dê um <b>exemplo</b>.</li>
+      <li>A IA dá uma nota de <b>0 a 100%</b> e mostra o que faltou: propósito, mecanismo, cenário, exemplo e termos-chave.</li>
+      <li>Você pode <b>tentar melhorar</b> o mesmo texto quantas vezes quiser: vale a melhor nota.</li>
+      <li>São <b>5 serviços</b> por sessão. Sem cronômetro.</li>
+    </ul>
+    <p class="noteSmall">🤖 A avaliação é feita no seu navegador por um motor de clareza (cobertura de conceitos, identificabilidade e palavras vagas). Nada é enviado a nenhum servidor.</p>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar a explicar ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="overlay hidden" id="resultScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="resTop">
+      <span class="bigEmoji" id="resEmoji" aria-hidden="true">🌟</span>
+      <h1 id="resTitle">Sessão concluída!</h1>
+      <div class="resScore" id="resScore">0 <small>pontos</small></div>
+    </div>
+    <div class="resGrid" id="resGrid"></div>
+    <h2>Revisão</h2>
+    <ul class="reviewList" id="resReview"></ul>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnAgain" type="button">Jogar de novo 🔁</button>
+      <button class="btnGhost" id="btnHubResult" type="button">🏠 Voltar ao hub</button>
+      <button class="btnGhost" id="btnA11yResult" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ================= BASE DE CONHECIMENTO ================= */
+const KB = {
+  ec2:{name:'EC2', icon:'🖥️', cat:'Computação',
+    keywords:['servidor','virtual','instancia','maquina','sistema operacional','computacao','vm'],
+    when:['hospedar aplicacao','servidor','controle total'],
+    model:'O EC2 é o servidor virtual da AWS: você aluga uma máquina na nuvem e controla o sistema operacional, instalando o que quiser. Use quando precisar de controle total do ambiente, como hospedar uma aplicação ou rodar um software legado.'},
+  lambda:{name:'Lambda', icon:'⚡', cat:'Computação',
+    keywords:['funcao','evento','serverless','sem servidor','codigo','executa','escala automatica'],
+    when:['evento','api','processamento'],
+    model:'O Lambda executa uma função de código quando um evento acontece, sem você administrar servidor. Ele escala sozinho e você paga por execução. Use para APIs, processamento de arquivos ou automações disparadas por eventos.'},
+  s3:{name:'S3', icon:'📦', cat:'Armazenamento',
+    keywords:['objeto','arquivo','bucket','durabilidade','duravel','armazenamento','foto','backup','estatico','data lake'],
+    when:['backup','site estatico','data lake','guardar fotos'],
+    model:'O S3 é o armazenamento de objetos da AWS: você guarda arquivos (fotos, vídeos, PDFs) em buckets, com alta durabilidade e escala. Use para backup, site estático, data lake ou qualquer arquivo que precise ficar disponível.'},
+  ebs:{name:'EBS', icon:'💾', cat:'Armazenamento',
+    keywords:['disco','bloco','volume','instancia','persistente','ssd'],
+    when:['disco de servidor','banco local'],
+    model:'O EBS é um disco em bloco ligado a uma instância EC2, como o HD de um computador. Os dados persistem mesmo se a instância parar. Use quando precisar de armazenamento de baixa latência para o sistema operacional ou um banco rodando na instância.'},
+  efs:{name:'EFS', icon:'🗂️', cat:'Armazenamento',
+    keywords:['arquivo','compartilhado','linux','mount','nfs','rede'],
+    when:['varias maquinas','arquivos compartilhados'],
+    model:'O EFS é um sistema de arquivos compartilhado entre várias instâncias Linux, como uma pasta de rede. Use quando várias máquinas precisam ler e gravar os mesmos arquivos ao mesmo tempo.'},
+  rds:{name:'RDS', icon:'🗄️', cat:'Banco de dados',
+    keywords:['banco','relacional','sql','mysql','postgres','tabela','backup'],
+    when:['dados relacionais','aplicacao transacional'],
+    model:'O RDS é o banco de dados relacional gerenciado: ele roda MySQL, PostgreSQL e outros, cuidando de backup, atualização e alta disponibilidade. Use para dados estruturados em tabelas, com consultas SQL.'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', cat:'Banco de dados',
+    keywords:['nosql','chave','valor','baixa latencia','escala','tabela','milissegundos'],
+    when:['alta escala','consulta por chave'],
+    model:'O DynamoDB é um banco NoSQL chave-valor gerenciado, com latência de milissegundos e escala automática. Use quando precisar de consultas rápidas por chave, como carrinhos, sessões ou catálogos.'},
+  cloudfront:{name:'CloudFront', icon:'🌐', cat:'Rede',
+    keywords:['cdn','cache','borda','edge','distribuicao','conteudo','latencia'],
+    when:['entregar conteudo','usuarios globais'],
+    model:'O CloudFront é a CDN da AWS: ele guarda cópias do conteúdo em pontos de presença e entrega perto do usuário. Use para acelerar sites, vídeos e imagens para pessoas em qualquer lugar.'},
+  route53:{name:'Route 53', icon:'🧭', cat:'Rede',
+    keywords:['dns','dominio','nome','resolver','registro','aponta'],
+    when:['dominio','endereco do site'],
+    model:'O Route 53 é o DNS gerenciado da AWS: ele traduz um nome bonito (loja.exemplo.com) para o endereço real do servidor. Use para registrar domínios e rotear o tráfego do seu site.'},
+  vpc:{name:'VPC', icon:'🕸️', cat:'Rede',
+    keywords:['rede','sub-rede','subnet','isolada','seguranca','rota','privada'],
+    when:['isolar rede','sub-redes privadas'],
+    model:'A VPC é a sua rede virtual isolada na AWS, com sub-redes públicas e privadas e regras de tráfego. Use para separar ambientes e controlar o que entra e sai, como uma sala de espera separada do consultório.'},
+  elb:{name:'ELB', icon:'⚖️', cat:'Rede',
+    keywords:['balanceador','trafego','distribui','instancia','saude','load balancer'],
+    when:['distribuir trafego','alta disponibilidade'],
+    model:'O ELB é o balanceador de carga: ele distribui as requisições entre várias instâncias e tira do ar quem está com problema. Use quando o tráfego aumentar e você precisar evitar que um servidor só receba tudo.'},
+  apigw:{name:'API Gateway', icon:'🚪', cat:'Rede',
+    keywords:['api','http','rota','endpoint','gerenciada','requisicao'],
+    when:['expor api','controle de acesso'],
+    model:'O API Gateway é a porta de entrada gerenciada para APIs: define rotas, autenticação e limites de uso. Use para expor funções Lambda ou serviços internos de forma organizada e segura.'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', cat:'Gerenciamento',
+    keywords:['escala','capacidade','demanda','instancia','automatico'],
+    when:['picos de acesso','ajustar capacidade'],
+    model:'O Auto Scaling ajusta a quantidade de instâncias conforme a demanda: cresce nos picos e encolhe quando o movimento cai. Use para manter o serviço de pé sem pagar por capacidade parada.'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', cat:'Gerenciamento',
+    keywords:['metrica','log','alarme','monitoramento','observabilidade','dashboard'],
+    when:['acompanhar erros','alarmes'],
+    model:'O CloudWatch acompanha métricas, logs e alarmes dos seus recursos. Use para enxergar erros, acompanhar desempenho e ser avisado quando algo sai do esperado.'},
+  sqs:{name:'SQS', icon:'📬', cat:'Integração',
+    keywords:['fila','mensagem','desacoplar','assincrono','consumidor','produtor'],
+    when:['processamento assincrono','absorver picos'],
+    model:'O SQS é uma fila de mensagens: quem produz deixa o pedido na fila e quem processa pega no seu ritmo. Use para desacoplar sistemas e absorver picos sem perder pedidos.'},
+  sns:{name:'SNS', icon:'📣', cat:'Integração',
+    keywords:['notificacao','topico','assinante','pub','email','sms'],
+    when:['avisar interessados','distribuir mensagem'],
+    model:'O SNS é o serviço de notificações pub/sub: uma mensagem publicada em um tópico chega a todos os assinantes (e-mail, SMS, filas). Use para avisar várias pessoas ou sistemas de uma vez.'},
+  iam:{name:'IAM', icon:'🔐', cat:'Segurança',
+    keywords:['permissao','usuario','papel','role','politica','identidade','acesso'],
+    when:['controlar acesso','quem pode ver'],
+    model:'O IAM controla identidade e acesso: define usuários, papéis e políticas de permissão. Use para garantir que cada pessoa ou sistema só acesse o que precisa, com o mínimo de privilégio.'},
+  kms:{name:'KMS', icon:'🔑', cat:'Segurança',
+    keywords:['chave','criptografia','criptografar','gestao de chaves'],
+    when:['proteger dados','criptografia'],
+    model:'O KMS cria e gerencia chaves de criptografia. Use para proteger dados em repouso e controlar quem pode usá-las, sem guardar chaves no código.'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', cat:'Gerenciamento',
+    keywords:['registro','auditoria','api','log','quem fez','historico'],
+    when:['auditar acoes','quem alterou'],
+    model:'O CloudTrail registra as chamadas de API e as ações dos usuários na sua conta. Use para auditoria e para saber quem alterou o quê e quando.'},
+  waf:{name:'WAF', icon:'🛡️', cat:'Segurança',
+    keywords:['firewall','requisicao','http','filtro','ataque','sql injection','bot'],
+    when:['proteger site','filtrar ataques'],
+    model:'O WAF filtra as requisições HTTP que chegam ao seu site, bloqueando ataques como SQL injection e bots. Use na frente de CloudFront ou de um balanceador para proteger a aplicação.'},
+  shield:{name:'Shield', icon:'🚧', cat:'Segurança',
+    keywords:['ddos','protecao','ataque','negacao'],
+    when:['protecao ddos'],
+    model:'O Shield protege contra ataques DDoS de forma gerenciada. Use quando o site precisa continuar no ar mesmo sob uma enxurrada de acessos falsos.'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', cat:'Segurança',
+    keywords:['senha','segredo','chave','rotacao','cofre'],
+    when:['guardar senhas','rotacionar segredos'],
+    model:'O Secrets Manager guarda senhas e chaves com segurança e faz a rotação automática. Use para não deixar segredos espalhados no código ou no banco.'},
+  athena:{name:'Athena', icon:'🔎', cat:'Banco de dados',
+    keywords:['sql','consulta','s3','sem servidor','analise'],
+    when:['consultar arquivos','analise'],
+    model:'O Athena consulta com SQL os arquivos guardados no S3, sem montar servidor nem banco. Use para análise exploratória de dados que já estão no S3.'},
+  kinesis:{name:'Kinesis', icon:'🌊', cat:'Integração',
+    keywords:['fluxo','streaming','tempo real','dados','eventos'],
+    when:['dados em tempo real','fluxo continuo'],
+    model:'O Kinesis processa fluxos de dados em tempo real, como cliques, sensores ou câmeras. Use quando os dados chegam continuamente e precisam ser analisados na hora.'},
+};
+
+const CAT_ORDER = ['Computação', 'Armazenamento', 'Banco de dados', 'Rede', 'Segurança', 'Gerenciamento', 'Integração'];
+
+/* ================= AVALIADOR DE CLAREZA ================= */
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+const VAGUE = ['coisa', 'coisas', 'negocio', 'nuvem', 'servico', 'ferramenta', 'solucao', 'basicamente', 'tipo assim', 'varios', 'geral', 'tecnologia', 'etc'];
+
+function evaluate(id, raw){
+  const svc = KB[id];
+  const text = norm(raw);
+  const words = text ? text.split(' ').length : 0;
+  const lenFactor = clamp(words / 20, 0, 1);
+  const hits = svc.keywords.filter(k => text.includes(norm(k)));
+  const purpose = /serve para|usado para|e usado|guarda|armazena|processa|executa|distribui|gerencia|protege|conecta|permite|oferece|ajuda a|controla|cria/.test(text);
+  const mech = /funciona|recebe|envia|processa|armazena|escala|distribui|executa|responde|conecta|balanceia|registra|consulta/.test(text);
+  const when = /quando|ideal|indicado|\buse\b|\busar\b|cenario|caso|exemplo|para quem/.test(text);
+  const example = /exemplo|por exemplo|ex:|imagine|como um|tipo um|um site|uma foto|um pedido/.test(text);
+
+  const dims = {
+    proposito:(purpose && hits.length >= 1) ? 1 : (hits.length >= 2 ? .6 : 0),
+    mecanismo:(mech && hits.length >= 1) ? 1 : (mech ? .4 : 0),
+    quando:when ? 1 : (svc.when.some(w => text.includes(norm(w))) ? .7 : 0),
+    exemplo:example ? 1 : 0,
+    termos:Math.min(1, hits.length / 3),
+  };
+  const structure = (dims.proposito * 25 + dims.mecanismo * 20 + dims.quando * 20 + dims.exemplo * 10 + dims.termos * 25) / 100;
+
+  let otherBest = null, otherBestN = 0;
+  Object.keys(KB).forEach(k => {
+    if (k === id) return;
+    const n = KB[k].keywords.filter(w => text.includes(norm(w))).length;
+    if (n > otherBestN){ otherBestN = n; otherBest = k; }
+  });
+
+  let ident = hits.length ? clamp(0.5 + (hits.length - otherBestN) * 0.2, 0, 1) : 0;
+  if (text.includes(norm(svc.name))) ident = Math.min(1, ident + 0.1);
+
+  const vagueHits = VAGUE.filter(v => text.includes(v));
+  const penalty = Math.min(0.28, vagueHits.length * (hits.length ? 0.03 : 0.06));
+
+  let clarity = 100 * clamp(0.45 * structure * (0.5 + 0.5 * lenFactor) + 0.55 * ident - penalty, 0, 1);
+  if (otherBestN >= 2 && otherBestN > hits.length) clarity = Math.min(clarity, 35);
+  clarity = Math.round(clamp(clarity, 0, 100));
+
+  const notes = [];
+  if (clarity >= 70) notes.push('<b>Clara!</b> Dá para entender o que o serviço faz.');
+  else if (clarity >= 40) notes.push('<b>No caminho:</b> a ideia aparece, mas falta precisão.');
+  else notes.push('<b>Ainda vaga:</b> um colega não identificaria o serviço por esse texto.');
+  if (dims.proposito < 1) notes.push('Faltou dizer com clareza <b>para que</b> o serviço serve.');
+  if (dims.mecanismo < 1) notes.push('Faltou explicar <b>como</b> ele funciona.');
+  if (dims.quando < 1) notes.push('Faltou um <b>cenário de uso</b> (quando usar).');
+  if (dims.exemplo < 1) notes.push('Um <b>exemplo concreto</b> deixaria a descrição mais clara.');
+  if (dims.termos < .7) notes.push('Poucos <b>termos-chave</b> do serviço apareceram.');
+  if (vagueHits.length) notes.push('Evite palavras vagas: <b>' + vagueHits.slice(0, 3).join(', ') + '</b>.');
+  if (otherBestN >= 2 && otherBestN > hits.length) notes.push('O texto combina mais com <b>' + KB[otherBest].name + '</b>. Destaque o que é único do ' + svc.name + '.');
+
+  return {score:clarity, dims, notes, hits, otherBest};
+}
+
+/* ================= ESTADO ================= */
+const state = {
+  started:false, idx:0, total:5, queue:[],
+  best:{}, score:0, bestScore:0, evaluated:false,
+};
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.5, 'triangle', 0.011);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.75, 'sine', 0.013);
+      step++;
+    }, 500);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    score: s => { tone(440 + s * 3, 0.14, 'sine', 0.03); tone(660 + s * 3, 0.16, 'sine', 0.03, 0.1); },
+    low: () => { tone(240, 0.18, 'triangle', 0.03); tone(190, 0.2, 'triangle', 0.03, 0.1); },
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'sine', 0.03, i * 0.12)),
+  };
+})();
+
+/* ================= ELEMENTOS ================= */
+const hud = document.querySelector('.hud');
+const mainEl = $('#main');
+const startScreen = $('#startScreen');
+const resultScreen = $('#resultScreen');
+
+/* ================= RENDER ================= */
+function msg(text, kind){
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+function renderHud(){
+  $('#statRound').textContent = Math.min(state.idx + 1, state.total) + '/' + state.total;
+  $('#statScore').textContent = state.score;
+  $('#statBest').textContent = state.bestScore + '%';
+  $('#svcCount').textContent = Math.min(state.idx + 1, state.total) + ' de ' + state.total;
+}
+function renderService(){
+  const id = state.queue[state.idx];
+  const svc = KB[id];
+  $('#svcIcon').textContent = svc.icon;
+  $('#svcName').textContent = svc.name;
+  $('#svcCat').textContent = svc.cat;
+  $('#answer').value = '';
+  $('#counter').textContent = '0/700';
+  $('#aiCard').hidden = true;
+  $('#btnEval').disabled = false;
+  state.evaluated = false;
+  renderHud();
+  $('#answer').focus();
+}
+
+function renderEvaluation(res){
+  const circle = $('#scoreCircle');
+  circle.style.background = 'conic-gradient(var(--teal) 0 ' + res.score + '%, #e4ece8 ' + res.score + '% 100%)';
+  $('#scoreVal').textContent = res.score + '%';
+  $('#verdictTitle').textContent = res.score >= 70 ? 'Boa! Dá para entender.' : res.score >= 40 ? 'No caminho!' : 'Ainda vaga.';
+  $('#verdictText').textContent = 'Metade do problema é descrever: quanto mais claro o texto, mais perto da solução.';
+
+  const dims = [
+    ['Propósito', res.dims.proposito],
+    ['Mecanismo', res.dims.mecanismo],
+    ['Quando usar', res.dims.quando],
+    ['Exemplo', res.dims.exemplo],
+    ['Termos-chave', res.dims.termos],
+  ];
+  $('#dims').innerHTML = dims.map(d =>
+    '<div class="dim"><span>' + d[0] + '</span><div class="bar"><i style="width:' + Math.round(d[1] * 100) + '%"></i></div><b>' + Math.round(d[1] * 100) + '%</b></div>'
+  ).join('');
+  $('#aiNotes').innerHTML = res.notes.map(n => '<li>' + n + '</li>').join('');
+  $('#modelText').textContent = KB[state.queue[state.idx]].model;
+  $('#aiCard').hidden = false;
+  $('#btnEval').disabled = true;
+  state.evaluated = true;
+}
+
+/* ================= JOGO ================= */
+function startGame(){
+  state.started = true;
+  state.idx = 0;
+  state.queue = shuffle(Object.keys(KB)).slice(0, state.total);
+  state.best = {};
+  state.score = 0;
+  state.bestScore = 0;
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  renderService();
+  msg('Descreva o serviço com suas palavras. Sem pressa. 💡', '');
+  sfx.unlock();
+  sfx.startMusic();
+  mainEl.focus();
+}
+
+function submit(){
+  if (!state.started || state.evaluated) return;
+  const raw = $('#answer').value.trim();
+  if (raw.split(/\s+/).filter(Boolean).length < 3){
+    msg('Escreva pelo menos algumas palavras para a IA avaliar. ✍️', 'warn');
+    $('#answer').focus();
+    return;
+  }
+  const id = state.queue[state.idx];
+  const res = evaluate(id, raw);
+  const prev = state.best[id] || 0;
+  if (res.score > prev){
+    state.best[id] = res.score;
+    state.score += res.score - prev;
+  }
+  state.bestScore = Math.max(state.bestScore, res.score);
+  renderEvaluation(res);
+  renderHud();
+  if (res.score >= 70) sfx.score(res.score);
+  else sfx.low();
+  msg(res.score >= 70 ? 'Boa descrição! Veja o que dá para lapidar.' : 'A IA apontou o que falta. Tente melhorar e reavalie.', res.score >= 70 ? 'ok' : 'warn');
+}
+
+function nextService(){
+  state.idx++;
+  if (state.idx >= state.total){ endGame(); return; }
+  renderService();
+  msg('Próximo serviço. Descreva com clareza. 💡', '');
+}
+
+function endGame(){
+  state.started = false;
+  sfx.stopMusic();
+  sfx.win();
+  showResult();
+}
+
+function showResult(){
+  const ids = state.queue;
+  const values = ids.map(id => state.best[id] || 0);
+  const avg = Math.round(values.reduce((a, b) => a + b, 0) / Math.max(1, values.length));
+  const emoji = avg >= 70 ? '🏆' : avg >= 45 ? '💡' : '🌱';
+  const title = avg >= 70 ? 'Explica bem!' : avg >= 45 ? 'Boa clareza!' : 'Sessão de aprendizado';
+  $('#resEmoji').textContent = emoji;
+  $('#resTitle').textContent = title;
+  $('#resScore').innerHTML = state.score + ' <small>pontos</small>';
+  $('#resGrid').innerHTML =
+    '<div><b>' + avg + '%</b><span>Clareza média</span></div>' +
+    '<div><b>' + state.bestScore + '%</b><span>Melhor descrição</span></div>' +
+    '<div><b>' + ids.length + '</b><span>Serviços</span></div>';
+  $('#resReview').innerHTML = ids.map(id => {
+    const v = state.best[id] || 0;
+    return '<li><span class="rvScore">' + v + '%</span><span class="rvName">' + KB[id].icon + ' ' + KB[id].name + '</span>' +
+      '<p class="rvTip">' + (v >= 70 ? 'Boa: você explicou o essencial.' : v >= 40 ? 'Dá para melhorar: inclua um exemplo e um cenário de uso.' : 'Tente de novo: comece pelo propósito e por um exemplo concreto.') + '</p></li>';
+  }).join('');
+  resultScreen.classList.remove('hidden');
+  $('#btnAgain').focus();
+}
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  hud.inert = true;
+  mainEl.inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  hud.inert = false;
+  mainEl.inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= EVENTOS ================= */
+$('#answer').addEventListener('input', e => { $('#counter').textContent = e.target.value.length + '/700'; });
+$('#answer').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); submit(); }
+});
+$('#btnEval').addEventListener('click', submit);
+$('#btnNext').addEventListener('click', nextService);
+$('#btnRetry').addEventListener('click', () => {
+  $('#aiCard').hidden = true;
+  $('#btnEval').disabled = false;
+  state.evaluated = false;
+  $('#answer').focus();
+  msg('Melhore a descrição e avalie de novo. Vale a melhor nota. 🔁', '');
+});
+$('#btnSkip').addEventListener('click', nextService);
+$('#btnStart').addEventListener('click', startGame);
+$('#btnAgain').addEventListener('click', startGame);
+$('#btnHub').addEventListener('click', goHub);
+$('#btnHubResult').addEventListener('click', goHub);
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yResult').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+renderHud();
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

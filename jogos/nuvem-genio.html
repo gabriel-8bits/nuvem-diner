@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Gênio · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f1eef8; --panel:#fffdf9; --panel2:#f0edf8; --ink:#262238; --muted:#756f8a; --line:#ded8ee;
+    --purple:#8b7bd8; --teal:#3fb0a3; --gold:#e8b04b; --rose:#e58fa6; --green:#5fd3a6; --red:#ef6a6a;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #e9e3fb 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #ddf2ee 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--gold); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(241,238,248,.93); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--gold); color:var(--ink); border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--purple)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 9px}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+
+  /* ---------- PALCO ---------- */
+  main{max-width:860px; margin:0 auto; padding:16px 16px 26px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+
+  .genieCard{
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:20px 20px 18px; box-shadow:0 12px 32px rgba(70,60,100,.1);
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .genieScene{display:flex; align-items:flex-end; gap:14px; min-height:150px}
+  .genieWrap{position:relative; flex:none; display:flex; flex-direction:column; align-items:center; gap:2px}
+  .genie{font-size:78px; line-height:1; filter:drop-shadow(0 10px 14px rgba(80,60,140,.25))}
+  .lamp{font-size:30px; line-height:1; opacity:.8}
+  .bubble{
+    position:relative; flex:1; min-width:0;
+    background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+    padding:16px 18px; font-size:17px; font-weight:750; line-height:1.4;
+    min-height:92px; display:flex; align-items:center;
+  }
+  .bubble::before{
+    content:""; position:absolute; left:-7px; bottom:26px; width:14px; height:14px;
+    background:var(--panel2); border-left:1px solid var(--line); border-bottom:1px solid var(--line);
+    transform:rotate(45deg);
+  }
+  .bubble.thinking{color:var(--muted); font-style:italic}
+  .bubble b{color:#5b4a9e}
+
+  .answers{display:flex; gap:8px; flex-wrap:wrap}
+  .ansBtn{
+    flex:1; min-width:120px; min-height:52px; border-radius:12px; cursor:pointer;
+    border:2px solid var(--line); background:var(--panel); color:var(--ink);
+    font-size:14.5px; font-weight:900; transition:border-color .12s, transform .12s;
+  }
+  .ansBtn:hover:not(:disabled){transform:translateY(-1px)}
+  .ansBtn[data-a="yes"]:hover:not(:disabled){border-color:var(--green)}
+  .ansBtn[data-a="no"]:hover:not(:disabled){border-color:var(--red)}
+  .ansBtn[data-a="idk"]:hover:not(:disabled){border-color:var(--gold)}
+  .ansBtn:disabled{opacity:.45; cursor:not-allowed}
+
+  .guessBox{display:flex; flex-direction:column; gap:10px; align-items:center; text-align:center}
+  .guessBox .gIcon{font-size:56px; line-height:1}
+  .guessBox p{font-size:17px; font-weight:800}
+  .guessBox b{font-size:22px}
+  .guessRow{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
+  .guessRow button{min-width:130px; min-height:46px; border-radius:11px; font-weight:900; font-size:14px; cursor:pointer; border:2px solid var(--line); background:var(--panel)}
+  #btnGuessYes{border-color:var(--green); background:#dff6ec; color:#1f6b4e}
+  #btnGuessNo{border-color:var(--red); background:#fbe4e9; color:#a1263c}
+
+  .reveal{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:9px}
+  .revSvc{display:flex; align-items:center; gap:11px}
+  .revSvc .rIcon{font-size:40px; line-height:1}
+  .revSvc b{display:block; font-size:19px}
+  .revSvc span{font-size:10.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  .revFact{font-size:13px; line-height:1.45}
+  .revMeta{font-size:11.5px; color:var(--muted); font-weight:700}
+  .revGrid{display:flex; flex-wrap:wrap; gap:6px}
+  .revGrid button{border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:8px; padding:7px 10px; font-size:11.5px; font-weight:800; cursor:pointer}
+  .revGrid button:hover{border-color:var(--purple)}
+
+  .logCard{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:11px 14px}
+  .logCard summary{cursor:pointer; font-size:12px; font-weight:900; color:var(--muted)}
+  .logList{margin:9px 0 0; padding-left:18px; font-size:11.5px; line-height:1.6; color:var(--muted)}
+  .logList b{color:var(--ink)}
+
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 22px; cursor:pointer;
+    background:var(--purple); color:#fff; font-weight:900; font-size:14px;
+    box-shadow:0 6px 16px rgba(139,123,216,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.05)}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:10px 14px; cursor:pointer; font-weight:800; font-size:12.5px;
+  }
+  .btnGhost:hover{border-color:var(--purple)}
+
+  .msg{
+    min-height:38px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--green); color:#1f6b4e}
+  .msg.warn{border-left-color:var(--gold); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,32,50,.5); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:600px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,35,60,.3);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--gold); color:var(--ink); border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .noteSmall{font-size:11px; color:var(--muted); margin-top:8px; line-height:1.45}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--purple); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --purple:#cdb4ff; --teal:#8cf0e0; --gold:#ffe08a; --green:#8ff5c8; --red:#ff9b9b;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast .revGrid button{background:#000}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-big .bubble{font-size:20px} .a11y-big .ansBtn{font-size:17px} .a11y-big .msg{font-size:14px}
+  .a11y-big .rules{font-size:13.5px} .a11y-big .revFact{font-size:15px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .genieCard{padding:14px 12px; border-radius:16px}
+    .genieScene{min-height:120px; gap:9px}
+    .genie{font-size:54px}
+    .lamp{font-size:22px}
+    .bubble{font-size:14.5px; padding:12px 13px; min-height:80px}
+    .ansBtn{min-height:48px; font-size:13.5px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o jogo</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">🧞 Nuvem Gênio <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Perguntas</span><b id="statQ">0</b></div>
+    <div class="stat"><span>Candidatos</span><b id="statCand">24</b></div>
+    <div class="stat"><span>Palpites</span><b id="statGuess">0</b></div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="genieCard" aria-label="Gênio adivinhador">
+    <div class="genieScene">
+      <div class="genieWrap" aria-hidden="true"><span class="genie">🧞</span><span class="lamp">🪔</span></div>
+      <div class="bubble" id="bubble" aria-live="polite">Pense em um serviço AWS e responda minhas perguntas. Vou tentar adivinhar!</div>
+    </div>
+
+    <div class="answers" id="answers">
+      <button class="ansBtn" type="button" data-a="yes" disabled>👍 Sim</button>
+      <button class="ansBtn" type="button" data-a="no" disabled>👎 Não</button>
+      <button class="ansBtn" type="button" data-a="idk" disabled>🤷 Não sei</button>
+    </div>
+
+    <div class="guessBox" id="guessBox" hidden>
+      <span class="gIcon" id="guessIcon" aria-hidden="true">📦</span>
+      <p>É o <b id="guessName">S3</b>?</p>
+      <div class="guessRow">
+        <button id="btnGuessYes" type="button">🎯 Sim, é esse!</button>
+        <button id="btnGuessNo" type="button">❌ Não é esse</button>
+      </div>
+    </div>
+
+    <div class="reveal" id="reveal" hidden>
+      <div class="revSvc">
+        <span class="rIcon" id="revIcon" aria-hidden="true">📦</span>
+        <div><b id="revName">S3</b><span id="revCat">Armazenamento</span></div>
+      </div>
+      <p class="revFact" id="revFact"></p>
+      <p class="revMeta" id="revMeta"></p>
+      <div class="revGrid" id="revGrid" hidden></div>
+      <div><button class="btnPrimary" id="btnAgain" type="button">Jogar de novo 🔁</button></div>
+    </div>
+  </section>
+
+  <section class="logCard">
+    <details>
+      <summary>Perguntas feitas (<span id="logCount">0</span>)</summary>
+      <ol class="logList" id="logList"></ol>
+    </details>
+  </section>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Escolha um serviço na sua cabeça e comece.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">🧞</span>
+      <h1 id="startTitle">Nuvem Gênio</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">Pense em um serviço AWS e responda às perguntas do gênio. Ele usa suas respostas para eliminar candidatos e tenta adivinhar em poucas rodadas.</p>
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Pense em <b>um dos 26 conceitos</b> do nuvem (S3, EC2, IAM, SQS, CAF, Well-Architected...).</li>
+      <li>Responda <b>Sim</b>, <b>Não</b> ou <b>Não sei</b>.</li>
+      <li>O gênio pode pedir para confirmar um palpite: diga se acertou.</li>
+      <li>No fim, você vê o cartão do serviço e as perguntas que foram feitas.</li>
+    </ul>
+    <p class="noteSmall">🤖 O gênio roda no seu navegador: usa uma lista de características dos serviços e escolhe a pergunta que mais divide os candidatos. Nada é enviado a nenhum servidor.</p>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar a adivinhar ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ================= SERVIÇOS ================= */
+const SERVICES = [
+  {id:'ec2', name:'EC2', icon:'🖥️', cat:'Computação', fact:'servidor virtual com controle total do sistema operacional'},
+  {id:'lambda', name:'Lambda', icon:'⚡', cat:'Computação', fact:'executa código por evento sem administrar servidor'},
+  {id:'s3', name:'S3', icon:'📦', cat:'Armazenamento', fact:'armazenamento de objetos durável e escalável'},
+  {id:'ebs', name:'EBS', icon:'💾', cat:'Armazenamento', fact:'disco em bloco ligado a uma instância'},
+  {id:'efs', name:'EFS', icon:'🗂️', cat:'Armazenamento', fact:'arquivo compartilhado entre instâncias Linux'},
+  {id:'rds', name:'RDS', icon:'🗄️', cat:'Banco de dados', fact:'banco relacional gerenciado'},
+  {id:'dynamodb', name:'DynamoDB', icon:'🗃️', cat:'Banco de dados', fact:'banco NoSQL chave-valor de baixa latência'},
+  {id:'cloudfront', name:'CloudFront', icon:'🌐', cat:'Rede', fact:'CDN com cache na borda'},
+  {id:'route53', name:'Route 53', icon:'🧭', cat:'Rede', fact:'DNS gerenciado'},
+  {id:'vpc', name:'VPC', icon:'🕸️', cat:'Rede', fact:'rede virtual isolada'},
+  {id:'elb', name:'ELB', icon:'⚖️', cat:'Rede', fact:'distribui tráfego entre alvos'},
+  {id:'apigw', name:'API Gateway', icon:'🚪', cat:'Rede', fact:'porta de entrada gerenciada para APIs'},
+  {id:'autoscaling', name:'Auto Scaling', icon:'📈', cat:'Gerenciamento', fact:'ajusta a capacidade à demanda'},
+  {id:'cloudwatch', name:'CloudWatch', icon:'📊', cat:'Gerenciamento', fact:'métricas, logs e alarmes'},
+  {id:'sqs', name:'SQS', icon:'📬', cat:'Integração', fact:'fila de mensagens'},
+  {id:'sns', name:'SNS', icon:'📣', cat:'Integração', fact:'notificações pub/sub'},
+  {id:'iam', name:'IAM', icon:'🔐', cat:'Segurança', fact:'usuários, papéis e permissões'},
+  {id:'kms', name:'KMS', icon:'🔑', cat:'Segurança', fact:'chaves de criptografia'},
+  {id:'cloudtrail', name:'CloudTrail', icon:'🧾', cat:'Gerenciamento', fact:'registro de chamadas de API'},
+  {id:'waf', name:'WAF', icon:'🛡️', cat:'Segurança', fact:'filtro de requisições HTTP'},
+  {id:'shield', name:'Shield', icon:'🚧', cat:'Segurança', fact:'proteção contra DDoS'},
+  {id:'secretsmanager', name:'Secrets Manager', icon:'🗝️', cat:'Segurança', fact:'guarda e rotaciona segredos'},
+  {id:'athena', name:'Athena', icon:'🔎', cat:'Banco de dados', fact:'SQL sobre dados no S3'},
+  {id:'kinesis', name:'Kinesis', icon:'🌊', cat:'Integração', fact:'fluxo de dados em tempo real'},
+  {id:'caf', name:'AWS CAF', icon:'🧭', cat:'Gerenciamento', fact:'framework de adoção da nuvem: pessoas, processo, tecnologia e governança'},
+  {id:'wellarch', name:'Well-Architected', icon:'🏛️', cat:'Gerenciamento', fact:'framework de revisão por pilares: operação, segurança, confiabilidade, performance, custo e sustentabilidade'},
+];
+const SVC_BY_ID = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+
+/* ================= CARACTERÍSTICAS ================= */
+const CATS = ['Computação', 'Armazenamento', 'Banco de dados', 'Rede', 'Segurança', 'Gerenciamento', 'Integração'];
+const FEATURES = [];
+CATS.forEach(cat => FEATURES.push({id:'cat-' + cat, q:'É um serviço de ' + cat + '?', test:s => s.cat === cat}));
+[
+  {id:'arquivos', q:'É usado para guardar arquivos?', test:s => ['s3', 'ebs', 'efs'].indexOf(s.id) >= 0},
+  {id:'dados', q:'É usado para guardar ou consultar dados?', test:s => ['Armazenamento', 'Banco de dados'].indexOf(s.cat) >= 0},
+  {id:'mensagens', q:'É usado para mensagens ou eventos?', test:s => ['sqs', 'sns', 'kinesis'].indexOf(s.id) >= 0},
+  {id:'monitor', q:'Ajuda a monitorar ou auditar o sistema?', test:s => ['cloudwatch', 'cloudtrail'].indexOf(s.id) >= 0},
+  {id:'acesso', q:'Controla acesso, chaves ou segredos?', test:s => ['iam', 'kms', 'secretsmanager'].indexOf(s.id) >= 0},
+  {id:'rede', q:'É de rede, entrega ou DNS?', test:s => ['cloudfront', 'route53', 'vpc', 'elb', 'apigw'].indexOf(s.id) >= 0},
+  {id:'computacao', q:'É de computação (roda código)?', test:s => ['ec2', 'lambda'].indexOf(s.id) >= 0},
+  {id:'protege', q:'Protege contra ataques?', test:s => ['waf', 'shield'].indexOf(s.id) >= 0},
+  {id:'fila', q:'É uma fila de mensagens?', test:s => s.id === 'sqs'},
+  {id:'notifica', q:'Serve para notificar alguém?', test:s => s.id === 'sns'},
+  {id:'relacional', q:'É um banco de dados relacional?', test:s => s.id === 'rds'},
+  {id:'nosql', q:'É um banco NoSQL?', test:s => s.id === 'dynamodb'},
+  {id:'servidor', q:'É um servidor virtual?', test:s => s.id === 'ec2'},
+  {id:'funcao', q:'Executa uma função de código?', test:s => s.id === 'lambda'},
+  {id:'dns', q:'É um serviço de DNS?', test:s => s.id === 'route53'},
+  {id:'cdn', q:'É uma CDN (cache de conteúdo)?', test:s => s.id === 'cloudfront'},
+  {id:'firewall', q:'É um firewall de aplicação?', test:s => s.id === 'waf'},
+  {id:'ddos', q:'Protege especificamente contra DDoS?', test:s => s.id === 'shield'},
+  {id:'chaves', q:'Gerencia chaves de criptografia?', test:s => s.id === 'kms'},
+  {id:'segredos', q:'Guarda senhas e segredos?', test:s => s.id === 'secretsmanager'},
+  {id:'disco', q:'É um disco em bloco?', test:s => s.id === 'ebs'},
+  {id:'arquivoCompartilhado', q:'É um sistema de arquivos compartilhado?', test:s => s.id === 'efs'},
+  {id:'sqlS3', q:'Consulta arquivos do S3 com SQL?', test:s => s.id === 'athena'},
+  {id:'stream', q:'Processa um fluxo contínuo de dados?', test:s => s.id === 'kinesis'},
+  {id:'api', q:'É uma porta de entrada para APIs?', test:s => s.id === 'apigw'},
+  {id:'redeIsolada', q:'Cria uma rede isolada?', test:s => s.id === 'vpc'},
+  {id:'balanceador', q:'Distribui tráfego entre servidores?', test:s => s.id === 'elb'},
+  {id:'escala', q:'Ajusta a capacidade automaticamente?', test:s => s.id === 'autoscaling'},
+  {id:'metricas', q:'Fornece métricas e alarmes?', test:s => s.id === 'cloudwatch'},
+  {id:'auditoria', q:'Registra quem fez cada ação?', test:s => s.id === 'cloudtrail'},
+  {id:'identidade', q:'Controla usuários e permissões?', test:s => s.id === 'iam'},
+  {id:'objetos', q:'É armazenamento de objetos?', test:s => s.id === 's3'},
+  {id:'framework', q:'É um framework ou guia (e não um serviço operacional)?', test:s => ['caf', 'wellarch'].indexOf(s.id) >= 0},
+  {id:'adocao', q:'Ajuda a planejar a adoção da nuvem?', test:s => s.id === 'caf'},
+  {id:'pilares', q:'Organiza a revisão em pilares?', test:s => s.id === 'wellarch'},
+].forEach(f => FEATURES.push(f));
+
+/* ================= ESTADO ================= */
+const state = {
+  started:false, phase:'idle', candidates: [], asked: [], history: [],
+  current:null, guess:null, guesses:0, questions:0,
+};
+
+/* ================= ELEMENTOS ================= */
+const hud = document.querySelector('.hud');
+const mainEl = $('#main');
+const startScreen = $('#startScreen');
+
+/* ================= HUD ================= */
+function msg(text, kind){
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+function renderHud(){
+  $('#statQ').textContent = state.questions;
+  $('#statCand').textContent = state.candidates.filter(c => c.w > 0.01).length;
+  $('#statGuess').textContent = state.guesses;
+}
+
+/* ================= LÓGICA ================= */
+function startRound(){
+  state.started = true;
+  state.phase = 'ask';
+  state.candidates = SERVICES.map(s => ({svc:s, w:1 / SERVICES.length}));
+  state.asked = [];
+  state.history = [];
+  state.current = null;
+  state.guess = null;
+  state.guesses = 0;
+  state.questions = 0;
+  startScreen.classList.add('hidden');
+  $('#answers').hidden = false;
+  $('#guessBox').hidden = true;
+  $('#reveal').hidden = true;
+  $('#logList').innerHTML = '';
+  $('#logCount').textContent = '0';
+  renderHud();
+  nextStep();
+  sfx.unlock();
+  sfx.startMusic();
+}
+
+function setThinking(on){
+  $('#bubble').classList.toggle('thinking', on);
+  $$('.ansBtn').forEach(b => { b.disabled = on; });
+  if (on) $('#bubble').textContent = '🧞 Hum... deixa eu pensar...';
+}
+
+function bestFeature(rem){
+  let best = null, bestScore = -1;
+  FEATURES.forEach(f => {
+    if (state.asked.indexOf(f.id) >= 0) return;
+    let yes = 0, no = 0;
+    rem.forEach(c => { if (f.test(c.svc)) yes += c.w; else no += c.w; });
+    if (yes <= 0.0001 || no <= 0.0001) return;
+    const score = Math.min(yes, no) / (yes + no);
+    if (score > bestScore){ bestScore = score; best = f; }
+  });
+  return best;
+}
+
+function best(){
+  return state.candidates.slice().sort((a, b) => b.w - a.w)[0];
+}
+
+function nextStep(){
+  if (!state.started) return;
+  const rem = state.candidates.filter(c => c.w > 0.01);
+  if (rem.length <= 1){ makeGuess(rem.length ? rem[0].svc : best().svc); return; }
+  const f = bestFeature(rem);
+  if (!f){ makeGuess(best().svc); return; }
+  state.current = f;
+  state.questions++;
+  state.phase = 'ask';
+  $('#bubble').classList.remove('thinking');
+  $('#bubble').textContent = f.q;
+  $$('.ansBtn').forEach(b => { b.disabled = false; });
+  $('#answers').hidden = false;
+  $('#guessBox').hidden = true;
+  renderHud();
+}
+
+function applyAnswer(a){
+  if (state.phase !== 'ask' || !state.current) return false;
+  const f = state.current;
+  state.candidates.forEach(c => {
+    const has = f.test(c.svc);
+    if (a === 'yes') c.w *= has ? 0.9 : 0.05;
+    else if (a === 'no') c.w *= has ? 0.05 : 0.9;
+    else c.w *= has ? 0.6 : 0.4;
+  });
+  const sum = state.candidates.reduce((x, c) => x + c.w, 0) || 1;
+  state.candidates.forEach(c => { c.w /= sum; });
+  state.asked.push(f.id);
+  state.history.push({q:f.q, a});
+  $('#logList').innerHTML = state.history.map((h, i) =>
+    '<li>' + (i + 1) + '. ' + h.q + ' → <b>' + (h.a === 'yes' ? 'Sim' : h.a === 'no' ? 'Não' : 'Não sei') + '</b></li>'
+  ).join('');
+  $('#logCount').textContent = state.history.length;
+  sfx.click();
+  return true;
+}
+
+function afterAnswer(){
+  const top = best();
+  const rem = state.candidates.filter(c => c.w > 0.01);
+  const q = bestFeature(rem);
+  if (!q || state.asked.length >= 14) { makeGuess(top.svc); return; }
+  if (top.w > 0.85 && state.asked.length >= 5) { makeGuess(top.svc); return; }
+  nextStep();
+}
+
+function answer(a){
+  if (!applyAnswer(a)) return;
+  setThinking(true);
+  setTimeout(() => { setThinking(false); afterAnswer(); }, 450);
+}
+
+function makeGuess(svc){
+  state.phase = 'guess';
+  state.guess = svc;
+  $('#guessIcon').textContent = svc.icon;
+  $('#guessName').textContent = svc.name;
+  $('#answers').hidden = true;
+  $('#guessBox').hidden = false;
+  $('#bubble').classList.remove('thinking');
+  $('#bubble').innerHTML = 'Será que é o <b>' + svc.name + '</b>?';
+  $('#btnGuessYes').focus();
+  sfx.genie();
+  renderHud();
+}
+
+function guessYes(){
+  if (state.phase !== 'guess') return;
+  reveal(state.guess, true);
+}
+
+function guessNo(){
+  if (state.phase !== 'guess') return;
+  const g = state.guess;
+  state.guesses++;
+  const cand = state.candidates.find(c => c.svc === g);
+  if (cand) cand.w = 0.0001;
+  const sum = state.candidates.reduce((x, c) => x + c.w, 0) || 1;
+  state.candidates.forEach(c => { c.w /= sum; });
+  $('#guessBox').hidden = true;
+  sfx.wrong();
+  const rem = state.candidates.filter(c => c.w > 0.01);
+  const q = bestFeature(rem);
+  if (q && state.asked.length < 16){ nextStep(); return; }
+  if (state.guesses >= 4){ giveUp(); return; }
+  makeGuess(best().svc);
+}
+
+function giveUp(){
+  state.phase = 'done';
+  $('#bubble').textContent = 'Desisti! Qual era o serviço?';
+  $('#answers').hidden = true;
+  $('#guessBox').hidden = true;
+  const grid = $('#revGrid');
+  grid.hidden = false;
+  grid.innerHTML = state.candidates.slice().sort((a, b) => b.w - a.w).slice(0, 6).map(c =>
+    '<button type="button" data-svc="' + c.svc.id + '">' + c.svc.icon + ' ' + c.svc.name + '</button>'
+  ).join('');
+  reveal(null, false);
+  sfx.wrong();
+}
+
+function reveal(svc, won){
+  state.phase = 'done';
+  $('#answers').hidden = true;
+  $('#guessBox').hidden = true;
+  const box = $('#reveal');
+  box.hidden = false;
+  if (svc){
+    $('#revIcon').textContent = svc.icon;
+    $('#revName').textContent = svc.name;
+    $('#revCat').textContent = svc.cat;
+    $('#revFact').textContent = svc.fact;
+    $('#revMeta').textContent = won
+      ? '🎯 Acertei em ' + state.questions + ' perguntas!'
+      : '🌱 Fica para a próxima: ' + state.questions + ' perguntas e ' + state.guesses + ' palpite(s) errado(s).';
+    $('#revGrid').hidden = true;
+    if (won){
+      $('#bubble').innerHTML = 'Acertei! Era o <b>' + svc.name + '</b>. 🎉';
+      sfx.win();
+    } else {
+      $('#bubble').innerHTML = 'Era o <b>' + svc.name + '</b>. Obrigado por jogar!';
+    }
+    msg(won ? 'O gênio acertou! Tente um serviço mais difícil na próxima.' : 'O gênio errou. Tente outro serviço!', won ? 'ok' : 'warn');
+  }
+  renderHud();
+}
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.5, 'triangle', 0.011);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.75, 'sine', 0.013);
+      step++;
+    }, 500);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    genie: () => { tone(660, 0.1, 'triangle', 0.03); tone(990, 0.12, 'triangle', 0.025, 0.08); },
+    wrong: () => { tone(220, 0.18, 'triangle', 0.03); tone(174.61, 0.22, 'triangle', 0.03, 0.12); },
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'sine', 0.03, i * 0.12)),
+  };
+})();
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  hud.inert = true;
+  mainEl.inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  hud.inert = false;
+  mainEl.inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= EVENTOS ================= */
+$('#answers').addEventListener('click', e => {
+  const b = e.target.closest('.ansBtn');
+  if (b && !b.disabled) answer(b.dataset.a);
+});
+$('#btnGuessYes').addEventListener('click', guessYes);
+$('#btnGuessNo').addEventListener('click', guessNo);
+$('#revGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-svc]');
+  if (!b) return;
+  const svc = SVC_BY_ID[b.dataset.svc];
+  $('#revGrid').hidden = true;
+  $('#revIcon').textContent = svc.icon;
+  $('#revName').textContent = svc.name;
+  $('#revCat').textContent = svc.cat;
+  $('#revFact').textContent = svc.fact;
+  $('#revMeta').textContent = '🌱 O gênio não adivinhou, mas você aprendeu: ' + svc.name + '.';
+  $('#bubble').innerHTML = 'Era o <b>' + svc.name + '</b>! Anotado para a próxima.';
+});
+$('#btnStart').addEventListener('click', startRound);
+$('#btnAgain').addEventListener('click', startRound);
+$('#btnHub').addEventListener('click', goHub);
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+renderHud();
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

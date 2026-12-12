@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem PetShop · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f7f1e6; --panel:#fffaf1; --panel2:#fdf3e2;
+    --ink:#2c2418; --muted:#7d6f5c; --line:#e4d8c4;
+    --pink:#ff8fb1; --mint:#5fd3a6; --blue:#6db3f2; --orange:#ffa94d; --purple:#b58cf2; --yellow:#ffd166;
+    --compute:#6db3f2; --storage:#5fd3a6; --database:#b58cf2; --network:#ffa94d;
+    --security:#ff8fb1; --management:#ffd166; --integration:#4dd0e1;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 500px at 8% -5%, #ffe9d6 0, transparent 50%),
+      radial-gradient(800px 480px at 98% 2%, #dff6ec 0, transparent 46%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--yellow); color:#2c2418; padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(247,241,230,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--orange); color:#2c2418; border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--pink)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0}
+  .stat{
+    display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; padding:4px 10px;
+  }
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+  .progress{height:5px; margin-top:8px; background:#eadfce; border-radius:99px 99px 0 0; overflow:hidden}
+  .progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--mint),var(--pink)); transition:width .25s}
+
+  /* ---------- PALCO ---------- */
+  main{max-width:1240px; margin:0 auto; padding:14px 16px 22px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+  .zones{display:grid; grid-template-columns:repeat(3,1fr); gap:12px}
+  .zone{
+    position:relative; overflow:hidden; display:flex; flex-direction:column; gap:9px;
+    background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--zc,var(--line));
+    border-radius:16px; padding:12px 13px; min-height:186px;
+    box-shadow:0 6px 18px rgba(90,70,40,.06);
+  }
+  .zone::after{content:"🐾"; position:absolute; right:8px; bottom:4px; font-size:46px; opacity:.07; pointer-events:none}
+  .zone.empty{background:var(--panel2); min-height:0; padding-bottom:11px}
+  .zone.empty .zoneBody{display:none}
+  .zone.empty .zState{color:var(--muted)}
+  .zone.shake{animation:shake .3s}
+  @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+  .zone.good{border-color:var(--zc); box-shadow:0 0 0 3px rgba(95,211,166,.25)}
+  .paused .zone{opacity:.72}
+  .paused .zone .bar i{filter:grayscale(.6)}
+  .zoneHead{display:flex; align-items:center; gap:9px}
+  .zEmoji{width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:19px; background:var(--zc,var(--line)); flex:none}
+  .zTitles{min-width:0; flex:1}
+  .zTitles h2{font-size:14.5px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .zTitles small{font-size:10px; color:var(--muted); font-weight:700}
+  .zState{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:#2f8a65; background:#e2f7ed; border-radius:99px; padding:3px 7px}
+  .zoneBody{flex:1; display:flex; flex-direction:column; justify-content:center; gap:8px}
+  .emptyBox{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; font-weight:700}
+  .emptyBox span{font-size:20px; opacity:.7}
+  .guest{display:flex; flex-direction:column; gap:8px}
+  .petRow{display:flex; gap:9px; align-items:flex-start}
+  .pet{font-size:38px; line-height:1; flex:none; filter:drop-shadow(0 4px 6px rgba(90,70,40,.18))}
+  .bubble{flex:1; min-width:0; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 9px}
+  .need{font-size:10.5px; line-height:1.3; font-weight:650}
+  .hint{margin-top:5px; font-size:9.5px; line-height:1.25; color:#8a5a00; font-weight:800}
+  .bar{margin-top:7px; height:7px; border-radius:99px; background:#eadfce; overflow:hidden}
+  .bar i{display:block; height:100%; width:100%; background:var(--mint); border-radius:99px; transition:width .1s linear}
+  .bar.warn i{background:var(--yellow)}
+  .bar.danger i{background:#ff5c7a}
+  .attend{
+    align-self:flex-start; border:0; border-radius:10px; padding:7px 14px; cursor:pointer;
+    background:var(--ink); color:#fff; font-weight:900; font-size:12px;
+  }
+  .attend:hover{background:#4a3c28}
+
+  /* ---------- PRATELEIRA ---------- */
+  .shopbar{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:11px 13px 13px}
+  .shopHead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:9px}
+  .shopHead h2{font-size:14px}
+  .selInfo{font-size:11px; color:var(--muted); font-weight:800}
+  .hintBtn{
+    margin-left:auto; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:9px; padding:5px 10px; font-size:11px; font-weight:900; cursor:pointer;
+  }
+  .hintBtn:hover{border-color:var(--yellow)}
+  .palette{display:flex; flex-wrap:wrap; gap:8px; max-height:210px; overflow:auto; padding:2px}
+  .svc{
+    display:flex; align-items:center; gap:9px; cursor:pointer;
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:12px; padding:10px 16px; font-size:16px; font-weight:800;
+    transition:transform .1s, border-color .1s, background .1s;
+  }
+  .svc:hover{transform:translateY(-1px); border-color:var(--cc)}
+  .svc .ico{font-size:22px}
+  .svc .dot{width:10px; height:10px; border-radius:50%; background:var(--cc); flex:none}
+  .svc[aria-pressed="true"]{background:#fff0d4; border-color:var(--ink); box-shadow:0 0 0 2px rgba(44,36,24,.16)}
+  .cat-compute{--cc:var(--compute)} .cat-storage{--cc:var(--storage)} .cat-database{--cc:var(--database)}
+  .cat-network{--cc:var(--network)} .cat-security{--cc:var(--security)} .cat-management{--cc:var(--management)}
+  .cat-integration{--cc:var(--integration)}
+
+  /* ---------- MENSAGEM ---------- */
+  .msg{
+    min-height:38px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--mint); color:#1f6b4e}
+  .msg.bad{border-left-color:#ff5c7a; color:#a1263c}
+  .msg.warn{border-left-color:var(--yellow); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,25,12,.55); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,25,5,.35);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--orange); color:#2c2418; border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .zoneLegend{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px}
+  .zoneLegend span{font-size:10.5px; font-weight:800; background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:4px 9px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .diffs{display:flex; gap:8px; flex-wrap:wrap}
+  .diff{
+    flex:1; min-width:130px; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:12px; padding:9px 12px; font-weight:900; font-size:13px; cursor:pointer; text-align:left;
+  }
+  .diff small{font-weight:700; color:var(--muted); font-size:10.5px}
+  .diff[aria-pressed="true"]{border-color:var(--pink); background:#ffe3ec}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 22px; cursor:pointer;
+    background:var(--pink); color:#2c2418; font-weight:900; font-size:14px;
+    box-shadow:0 6px 16px rgba(255,143,177,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.05)}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:11px 16px; cursor:pointer; font-weight:800; font-size:13px;
+  }
+  .btnGhost:hover{border-color:var(--pink)}
+
+  /* ---------- RESULTADO ---------- */
+  .resTop{text-align:center; margin-bottom:14px}
+  .resTop .bigEmoji{font-size:58px; display:block; line-height:1.1}
+  .resTop h1{font-size:26px; margin:2px 0 4px}
+  .resScore{font-size:52px; font-weight:900; letter-spacing:-2px; line-height:1}
+  .resScore small{font-size:14px; letter-spacing:0; color:var(--muted); font-weight:800}
+  .resGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:16px 0}
+  .resGrid div{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:9px; text-align:center}
+  .resGrid b{display:block; font-size:19px}
+  .resGrid span{font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  details.review{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:6px}
+  details.review summary{cursor:pointer; font-weight:900; font-size:12.5px}
+  .reviewList{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:9px}
+  .reviewList li{border-top:1px solid var(--line); padding-top:8px; font-size:11.5px; line-height:1.4}
+  .reviewList li:first-child{border-top:0; padding-top:0}
+  .reviewList b{font-size:12px}
+  .reviewList .tag{font-size:9px; font-weight:900; background:#efe3cf; border-radius:99px; padding:2px 6px; margin-left:5px; color:var(--muted)}
+  .reviewList p{margin-top:3px; color:var(--muted)}
+  .reviewList .why{color:#1f6b4e; font-weight:700}
+  .reviewList small{display:block; margin-top:3px; color:#a1263c; font-weight:800}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--pink); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --pink:#ff9ec0; --mint:#7df0c2; --blue:#8cc7ff; --orange:#ffb86b; --purple:#cba8ff; --yellow:#ffe08a;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast .attend{background:#fff; color:#000}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.bad{color:#ffb3c2}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-contrast .zState{background:#000; color:#fff; border:1px solid #fff}
+  .a11y-contrast .svc[aria-pressed="true"]{background:#3d2f00; color:#fff}
+  .a11y-contrast .reviewList .why{color:#8ff5c8}
+  .a11y-big .need{font-size:14px} .a11y-big .svc{font-size:13.5px} .a11y-big .attend{font-size:13.5px}
+  .a11y-big .zTitles h2{font-size:16px} .a11y-big .msg{font-size:14px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:1000px){ .zones{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .zones{grid-template-columns:1fr}
+    .zone{min-height:0}
+    .pet{font-size:32px}
+    .shopbar{padding:9px 10px 11px}
+    .palette{max-height:150px}
+    .svc{font-size:14px; padding:8px 11px}
+    .svc .ico{font-size:20px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+    .resGrid{grid-template-columns:repeat(2,1fr)}
+    .resScore{font-size:44px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o petshop</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">🐾 Nuvem PetShop <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnPause" type="button" title="Pausar (P)" aria-label="Pausar" aria-pressed="false">⏸</button>
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Turno</span><b id="statRound">0/12</b></div>
+    <div class="stat"><span>Pontos</span><b id="statScore">0</b></div>
+    <div class="stat"><span>Combo</span><b id="statCombo">x0</b></div>
+    <div class="stat"><span>Vidas</span><b id="statHearts" aria-label="Vidas: 3 de 3">❤️❤️❤️</b></div>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="progressFill"></i></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="zones" id="zones" aria-label="Zonas do petshop"></section>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Escolha um serviço na prateleira e atenda o primeiro pet.</p>
+
+  <section class="shopbar" aria-labelledby="shopTitle">
+    <div class="shopHead">
+      <h2 id="shopTitle">🛠️ Serviços AWS</h2>
+      <span class="selInfo" id="selInfo" aria-live="polite">Nenhum serviço selecionado</span>
+      <button class="hintBtn" id="btnHint" type="button">💡 Dica (-5)</button>
+    </div>
+    <div class="palette" id="palette"></div>
+  </section>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">🐾</span>
+      <h1 id="startTitle">Nuvem PetShop</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">O petshop está cheio e cada animal tem uma necessidade. Escolha o serviço AWS que resolve o pedido, atenda os pets e não deixe a paciência acabar.</p>
+    <div class="zoneLegend" aria-label="Zonas do petshop">
+      <span>🛁 Banho &amp; Tosa</span><span>🩺 Consultório</span><span>🛒 Loja</span><span>🏨 Hotel</span><span>🚚 Delivery</span>
+    </div>
+    <h2>Dificuldade</h2>
+    <div class="diffs" role="group" aria-label="Dificuldade">
+      <button class="diff" type="button" data-diff="facil" aria-pressed="false">🐣 Fácil <small>8 animais · 1 pedido por vez</small></button>
+      <button class="diff" type="button" data-diff="medio" aria-pressed="true">🐶 Médio <small>10 animais · 2 por vez</small></button>
+      <button class="diff" type="button" data-diff="dificil" aria-pressed="false">🐺 Difícil <small>12 animais · 3 por vez</small></button>
+    </div>
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Toque em um <b>serviço AWS</b> e depois em <b>Atender</b> no animal.</li>
+      <li>A dificuldade define quantos pedidos ficam no balcão por vez (<b>1 a 3</b>).</li>
+      <li>Quer uma pausa? Use <b>⏸</b> no topo (ou a tecla <b>P</b>).</li>
+      <li>Acerto vale pontos, combo e paciência extra. Erro tira pontos e paciência.</li>
+      <li>Se a paciência acabar, você perde <b>1 vida</b> (são 3).</li>
+      <li>Use a <b>💡 Dica</b> se travar: revela uma pista e custa 5 pontos.</li>
+    </ul>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar turno ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="overlay hidden" id="resultScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="resTop">
+      <span class="bigEmoji" id="resEmoji" aria-hidden="true">🏆</span>
+      <h1 id="resTitle">Turno encerrado!</h1>
+      <div class="resScore" id="resScore">0 <small>pontos</small></div>
+    </div>
+    <div class="resGrid" id="resGrid"></div>
+    <details class="review" id="resReviewBox">
+      <summary id="resReviewSummary">Revisar necessidades</summary>
+      <ul class="reviewList" id="resReview"></ul>
+    </details>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnRestart" type="button">Jogar novamente 🔁</button>
+      <button class="btnGhost" id="btnHubResult" type="button">🏠 Voltar ao hub</button>
+      <button class="btnGhost" id="btnA11yResult" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= DADOS AWS ================= */
+const CATS = {
+  compute:{label:'Computação', css:'--compute'},
+  storage:{label:'Armazenamento', css:'--storage'},
+  database:{label:'Banco de dados', css:'--database'},
+  network:{label:'Rede', css:'--network'},
+  security:{label:'Segurança', css:'--security'},
+  management:{label:'Gerenciamento', css:'--management'},
+  integration:{label:'Integração', css:'--integration'},
+};
+
+const ING = {
+  ec2:{name:'EC2', icon:'🖥️', cat:'compute', role:'servidor virtual com controle total do sistema operacional'},
+  lambda:{name:'Lambda', icon:'⚡', cat:'compute', role:'executa código por evento sem servidor para administrar'},
+  s3:{name:'S3', icon:'📦', cat:'storage', role:'armazenamento de objetos durável e escalável'},
+  ebs:{name:'EBS', icon:'💾', cat:'storage', role:'disco em bloco ligado a uma instância EC2'},
+  efs:{name:'EFS', icon:'🗂️', cat:'storage', role:'sistema de arquivos compartilhado entre instâncias Linux'},
+  rds:{name:'RDS', icon:'🗄️', cat:'database', role:'banco relacional gerenciado (MySQL, PostgreSQL...)'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', cat:'database', role:'banco NoSQL chave-valor de baixa latência'},
+  cloudfront:{name:'CloudFront', icon:'🌐', cat:'network', role:'CDN com cache na borda, perto do usuário'},
+  route53:{name:'Route 53', icon:'🧭', cat:'network', role:'DNS gerenciado e registro de domínios'},
+  vpc:{name:'VPC', icon:'🕸️', cat:'network', role:'rede virtual isolada com sub-redes'},
+  elb:{name:'ELB', icon:'⚖️', cat:'network', role:'distribui tráfego entre vários alvos'},
+  apigw:{name:'API Gateway', icon:'🚪', cat:'network', role:'porta de entrada gerenciada para APIs HTTP'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', cat:'management', role:'ajusta a capacidade conforme a demanda'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', cat:'management', role:'métricas, logs e alarmes'},
+  sqs:{name:'SQS', icon:'📬', cat:'integration', role:'fila de mensagens para desacoplar'},
+  sns:{name:'SNS', icon:'📣', cat:'integration', role:'notificações pub/sub para vários assinantes'},
+  iam:{name:'IAM', icon:'🔐', cat:'security', role:'usuários, papéis e permissões'},
+  kms:{name:'KMS', icon:'🔑', cat:'security', role:'gerencia chaves de criptografia'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', cat:'management', role:'registra chamadas de API e ações de usuários'},
+  waf:{name:'WAF', icon:'🛡️', cat:'security', role:'filtra requisições HTTP maliciosas'},
+  shield:{name:'Shield', icon:'🚧', cat:'security', role:'proteção gerenciada contra ataques DDoS'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', cat:'security', role:'guarda e rotaciona senhas e chaves'},
+  athena:{name:'Athena', icon:'🔎', cat:'database', role:'consulta dados no S3 com SQL, sem servidor'},
+  kinesis:{name:'Kinesis', icon:'🌊', cat:'integration', role:'processa fluxos de dados em tempo real'},
+};
+
+/* ================= ZONAS ================= */
+const ZONES = {
+  banho:{name:'Banho & Tosa', emoji:'🛁', tag:'mídia e arquivos'},
+  consultorio:{name:'Consultório', emoji:'🩺', tag:'segurança e dados'},
+  loja:{name:'Loja', emoji:'🛒', tag:'computação e escala'},
+  hotel:{name:'Hotel & Adestramento', emoji:'🏨', tag:'integração e eventos'},
+  delivery:{name:'Delivery', emoji:'🚚', tag:'rede e proteção'},
+};
+const ZONE_IDS = Object.keys(ZONES);
+
+/* ================= NECESSIDADES ================= */
+const NEEDS = [
+  /* Banho & Tosa */
+  {zone:'banho', pet:'🐶', text:'As fotos do antes e depois dos pets precisam ficar guardadas para sempre, sem sumir quando o servidor reiniciar.', answer:'s3', hint:'Guardar arquivos e fotos de forma durável.', why:'O S3 é armazenamento de objetos: fotos, vídeos e PDFs ficam duráveis e acessíveis a qualquer momento, sem depender de um servidor ligado.'},
+  {zone:'banho', pet:'🐱', text:'O vídeo do banho precisa carregar rápido para clientes de todo o Brasil, sem travar.', answer:'cloudfront', hint:'Entregar conteúdo perto do usuário.', why:'O CloudFront é a CDN da AWS: cacheia o vídeo em pontos de presença e entrega mais perto do cliente, reduzindo a latência.'},
+  {zone:'banho', pet:'🐹', text:'Os computadores da recepção precisam trabalhar com os mesmos arquivos, como um disco em comum.', answer:'efs', hint:'Sistema de arquivos compartilhado.', why:'O EFS é um sistema de arquivos compartilhado entre instâncias Linux, ideal para várias máquinas lerem e gravarem os mesmos arquivos.'},
+  {zone:'banho', pet:'🐰', text:'A máquina que edita os vídeos do petshop precisa de mais espaço em disco, ligado à própria máquina.', answer:'ebs', hint:'Disco em bloco preso a uma instância.', why:'O EBS é o disco em bloco ligado a uma instância EC2: dá para aumentar o armazenamento da máquina de edição sem trocar o servidor.'},
+  {zone:'banho', pet:'🐦', text:'Quero consultar com SQL os prontuários em PDF que já estão guardados no S3, sem montar um banco.', answer:'athena', hint:'SQL direto sobre arquivos no S3.', why:'O Athena consulta arquivos no S3 com SQL, sem servidor nem banco para administrar.'},
+
+  /* Consultório */
+  {zone:'consultorio', pet:'🐕', text:'O prontuário médico dos pets precisa de um banco relacional com backup automático e integridade.', answer:'rds', hint:'Banco relacional gerenciado.', why:'O RDS é o banco relacional gerenciado: cuida de backup, atualização e integridade enquanto você foca nas consultas.'},
+  {zone:'consultorio', pet:'🐈', text:'As fichas dos pets são lidas por chave (ID do pet) milhões de vezes por dia e precisam responder rápido.', answer:'dynamodb', hint:'NoSQL chave-valor de baixa latência.', why:'O DynamoDB é NoSQL chave-valor de baixa latência, perfeito para consultas por chave em alta escala.'},
+  {zone:'consultorio', pet:'🐢', text:'Só veterinários autorizados podem ver os exames. Preciso de usuários, papéis e permissões.', answer:'iam', hint:'Identidade e permissões.', why:'O IAM gerencia usuários, papéis e permissões: cada pessoa só acessa o que pode.'},
+  {zone:'consultorio', pet:'🐠', text:'As senhas do sistema e as chaves do banco precisam ser guardadas com segurança e trocadas de tempos em tempos.', answer:'secretsmanager', hint:'Guarda e rotaciona segredos.', why:'O Secrets Manager guarda senhas e chaves e faz a rotação automaticamente, sem deixar segredo no código.'},
+  {zone:'consultorio', pet:'🦜', text:'Os exames dos pets precisam ser criptografados com chaves que eu mesma gerencio.', answer:'kms', hint:'Chaves de criptografia.', why:'O KMS cria e gerencia as chaves de criptografia usadas para proteger os dados em repouso.'},
+
+  /* Loja */
+  {zone:'loja', pet:'🐶', text:'A loja online precisa de um servidor virtual onde eu controle o sistema operacional inteiro.', answer:'ec2', hint:'Servidor virtual com controle total.', why:'O EC2 é o servidor virtual: você escolhe o sistema operacional e configura a máquina como quiser.'},
+  {zone:'loja', pet:'🐱', text:'Quando a compra é finalizada, uma função deve gerar a nota fiscal, sem eu administrar servidor.', answer:'lambda', hint:'Código por evento, sem servidor.', why:'O Lambda executa código sob demanda, disparado pelo evento da compra, sem servidor para gerenciar.'},
+  {zone:'loja', pet:'🐹', text:'A vitrine precisa aguentar a Black Friday distribuindo o tráfego entre várias instâncias.', answer:'elb', hint:'Distribui tráfego entre alvos.', why:'O ELB distribui as requisições entre as instâncias, evitando que uma só receba todo o tráfego.'},
+  {zone:'loja', pet:'🐰', text:'Nos picos de venda, quero adicionar e remover servidores automaticamente conforme a demanda.', answer:'autoscaling', hint:'Ajusta a capacidade sozinho.', why:'O Auto Scaling aumenta ou reduz a quantidade de instâncias conforme a carga, economizando quando o movimento cai.'},
+  {zone:'loja', pet:'🐦', text:'Quero ver vendas, erros e alarmes em tempo real para agir rápido.', answer:'cloudwatch', hint:'Métricas, logs e alarmes.', why:'O CloudWatch acompanha métricas e logs e dispara alarmes quando algo sai do esperado.'},
+
+  /* Hotel & Adestramento */
+  {zone:'hotel', pet:'🐕', text:'Cada reserva de banho deve disparar um e-mail para o dono, sem travar o sistema.', answer:'sns', hint:'Notificação pub/sub.', why:'O SNS publica a mensagem e entrega para todos os assinantes (e-mail, SMS...), desacoplando a reserva do envio.'},
+  {zone:'hotel', pet:'🐈', text:'Os pedidos de transporte dos pets devem esperar numa fila e ser processados aos poucos.', answer:'sqs', hint:'Fila de mensagens.', why:'O SQS guarda as mensagens numa fila para o processamento acontecer no ritmo do consumidor, sem perder pedidos.'},
+  {zone:'hotel', pet:'🐢', text:'As câmeras do hotel geram um fluxo de dados em tempo real para analisar o comportamento dos pets.', answer:'kinesis', hint:'Fluxo de dados em tempo real.', why:'O Kinesis processa fluxos de dados em tempo real, ideal para o que chega continuamente das câmeras.'},
+  {zone:'hotel', pet:'🐠', text:'O site do hotel precisa de um endereço fácil, tipo hotel.nuvempetshop.com, apontando para o servidor certo.', answer:'route53', hint:'DNS gerenciado.', why:'O Route 53 é o DNS gerenciado: resolve o nome bonito para o endereço real do servidor.'},
+  {zone:'hotel', pet:'🦜', text:'A rede do sistema precisa ser isolada, com sub-redes privadas e controle de tráfego.', answer:'vpc', hint:'Rede virtual isolada.', why:'A VPC cria uma rede virtual isolada, com sub-redes e regras de tráfego próprias.'},
+
+  /* Delivery */
+  {zone:'delivery', pet:'🐶', text:'O app do delivery precisa de uma porta de entrada gerenciada para a API, com controle de acesso.', answer:'apigw', hint:'Porta de entrada para APIs.', why:'O API Gateway expõe e gerencia a API: rotas, autenticação e limites de uso.'},
+  {zone:'delivery', pet:'🐱', text:'O site do delivery sofreu um ataque DDoS e preciso de proteção gerenciada na porta de entrada.', answer:'shield', hint:'Proteção contra DDoS.', why:'O AWS Shield protege contra ataques DDoS de forma gerenciada, sem você montar defesa própria.'},
+  {zone:'delivery', pet:'🐹', text:'O formulário do delivery recebe requisições maliciosas e preciso filtrar o que chega no site.', answer:'waf', hint:'Filtro de requisições HTTP.', why:'O WAF filtra requisições HTTP maliciosas, como SQL injection e bots, antes de chegarem na aplicação.'},
+  {zone:'delivery', pet:'🐰', text:'Preciso saber quem alterou a rota de entrega e quando, com registro de todas as ações.', answer:'cloudtrail', hint:'Registro de ações e chamadas de API.', why:'O CloudTrail registra chamadas de API e ações de usuários, servindo de auditoria do que mudou.'},
+  {zone:'delivery', pet:'🐦', text:'Os comprovantes de entrega assinados precisam ser guardados como arquivos duráveis.', answer:'s3', hint:'Armazenamento de objetos.', why:'O S3 guarda os comprovantes como objetos duráveis, com fácil recuperação depois.'},
+];
+
+/* agrupa por zona e valida as respostas */
+const BY_ZONE = {};
+ZONE_IDS.forEach(z => { BY_ZONE[z] = []; });
+NEEDS.forEach((n, i) => {
+  n.id = n.zone + '-' + i;
+  if (!BY_ZONE[n.zone]) throw new Error('Zona desconhecida: ' + n.zone);
+  if (!ING[n.answer]) throw new Error('Serviço desconhecido: ' + n.answer);
+  BY_ZONE[n.zone].push(n);
+});
+
+/* ================= DIFICULDADES ================= */
+const DIFFS = {
+  facil:{label:'Fácil', target:8, maxActive:1, loss:0.032, wrongPenalty:0.08},
+  medio:{label:'Médio', target:10, maxActive:2, loss:0.05, wrongPenalty:0.12},
+  dificil:{label:'Difícil', target:12, maxActive:3, loss:0.08, wrongPenalty:0.16},
+};
+
+/* ================= UTIL ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.04, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.0];
+  const bass = [130.81, 130.81, 146.83, 146.83, 174.61, 174.61, 130.81, 130.81];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.2, 'triangle', 0.016);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.4, 'sine', 0.02);
+      step++;
+    }, 300);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(620, 0.05, 'square', 0.025),
+    correct: () => [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.12, 'square', 0.035, i * 0.08)),
+    wrong: () => { tone(196, 0.16, 'sawtooth', 0.04); tone(146.83, 0.22, 'sawtooth', 0.04, 0.12); },
+    heart: () => { tone(392, 0.18, 'sawtooth', 0.045); tone(311.13, 0.26, 'sawtooth', 0.045, 0.14); },
+    hint: () => tone(880, 0.08, 'sine', 0.03),
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.16, 'square', 0.04, i * 0.12)),
+  };
+})();
+
+/* ================= ESTADO ================= */
+const state = {
+  running:false, paused:false, diff:'medio', score:0, hearts:3, combo:0, bestCombo:0,
+  resolved:0, spawned:0, served:0, missed:0, wrong:0,
+  target:12, selected:null, mistakes:[], zones:{}, pools:{}, timer:null,
+};
+
+/* ================= ELEMENTOS ================= */
+const zonesEl = $('#zones');
+const paletteEl = $('#palette');
+const msgEl = $('#msg');
+const hud = document.querySelector('.hud');
+const mainEl = $('#main');
+const startScreen = $('#startScreen');
+const resultScreen = $('#resultScreen');
+const els = {};
+
+/* ================= MONTAGEM DO PALCO ================= */
+function zoneTemplate(id){
+  const z = ZONES[id];
+  return '<article class="zone z-' + id + ' empty" id="zone-' + id + '" data-zone="' + id + '" aria-labelledby="zt-' + id + '">' +
+    '<header class="zoneHead">' +
+      '<span class="zEmoji" aria-hidden="true">' + z.emoji + '</span>' +
+      '<div class="zTitles"><h2 id="zt-' + id + '">' + z.name + '</h2><small>' + z.tag + '</small></div>' +
+      '<span class="zState">livre</span>' +
+    '</header>' +
+    '<div class="zoneBody">' +
+      '<div class="emptyBox"><span aria-hidden="true">🐾</span><p>Zona livre</p></div>' +
+      '<div class="guest" hidden>' +
+        '<div class="petRow">' +
+          '<span class="pet" aria-hidden="true">🐶</span>' +
+          '<div class="bubble">' +
+            '<p class="need"></p>' +
+            '<p class="hint" hidden></p>' +
+            '<div class="bar" aria-hidden="true"><i></i></div>' +
+          '</div>' +
+        '</div>' +
+        '<button class="attend" type="button">Atender 🐾</button>' +
+      '</div>' +
+    '</div>' +
+  '</article>';
+}
+
+zonesEl.innerHTML = ZONE_IDS.map(zoneTemplate).join('');
+ZONE_IDS.forEach(id => {
+  const card = document.getElementById('zone-' + id);
+  els[id] = {
+    card,
+    state: card.querySelector('.zState'),
+    empty: card.querySelector('.emptyBox'),
+    guest: card.querySelector('.guest'),
+    pet: card.querySelector('.pet'),
+    need: card.querySelector('.need'),
+    hint: card.querySelector('.hint'),
+    bar: card.querySelector('.bar'),
+    barFill: card.querySelector('.bar i'),
+    attend: card.querySelector('.attend'),
+  };
+});
+
+paletteEl.innerHTML = Object.keys(ING).map(id => {
+  const ing = ING[id];
+  return '<button class="svc cat-' + ing.cat + '" type="button" data-svc="' + id + '" aria-pressed="false" title="' + CATS[ing.cat].label + '">' +
+    '<span class="ico" aria-hidden="true">' + ing.icon + '</span><span class="dot" aria-hidden="true"></span>' + ing.name +
+  '</button>';
+}).join('');
+
+/* ================= RENDER ================= */
+function feedback(text, kind){
+  msgEl.textContent = text;
+  msgEl.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function renderHud(){
+  $('#statRound').textContent = state.resolved + '/' + state.target;
+  $('#statScore').textContent = state.score;
+  $('#statCombo').textContent = 'x' + state.combo;
+  const hearts = '❤️'.repeat(state.hearts) + '🖤'.repeat(3 - state.hearts);
+  const heartsEl = $('#statHearts');
+  heartsEl.textContent = hearts || '🖤🖤🖤';
+  heartsEl.setAttribute('aria-label', 'Vidas: ' + state.hearts + ' de 3');
+  $('#progressFill').style.width = Math.min(100, state.resolved / state.target * 100) + '%';
+}
+
+function renderZone(id){
+  const el = els[id], slot = state.zones[id];
+  el.card.classList.toggle('empty', !slot);
+  el.empty.hidden = !!slot;
+  el.guest.hidden = !slot;
+  el.state.textContent = slot ? 'esperando' : 'livre';
+  if (!slot) return;
+  el.pet.textContent = slot.need.pet;
+  el.need.textContent = slot.need.text;
+  el.hint.hidden = !slot.hinted;
+  el.hint.textContent = slot.hinted ? '💡 ' + slot.need.hint : '';
+  el.barFill.style.width = Math.max(0, slot.patience * 100) + '%';
+  el.bar.classList.toggle('warn', slot.patience <= 0.5 && slot.patience > 0.25);
+  el.bar.classList.toggle('danger', slot.patience <= 0.25);
+}
+
+function updateBar(id){
+  const slot = state.zones[id];
+  if (!slot) return;
+  els[id].barFill.style.width = Math.max(0, slot.patience * 100) + '%';
+  els[id].bar.classList.toggle('warn', slot.patience <= 0.5 && slot.patience > 0.25);
+  els[id].bar.classList.toggle('danger', slot.patience <= 0.25);
+}
+
+function renderAllZones(){ ZONE_IDS.forEach(renderZone); }
+
+function renderSelection(){
+  $$('.svc').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.svc === state.selected)));
+  const info = $('#selInfo');
+  if (state.selected){
+    const ing = ING[state.selected];
+    info.textContent = 'Selecionado: ' + ing.name + ' · ' + CATS[ing.cat].label;
+  } else {
+    info.textContent = 'Nenhum serviço selecionado';
+  }
+}
+
+/* ================= SORTEIO ================= */
+function nextNeed(zone){
+  const pool = state.pools[zone];
+  if (!pool.length) state.pools[zone] = shuffle(BY_ZONE[zone].slice());
+  return state.pools[zone].pop();
+}
+
+function activeCount(){
+  return ZONE_IDS.filter(z => state.zones[z]).length;
+}
+
+function spawn(){
+  if (!state.running) return;
+  let guard = 0;
+  while (activeCount() < DIFFS[state.diff].maxActive && state.spawned < state.target && guard++ < 10){
+    const free = ZONE_IDS.filter(z => !state.zones[z]);
+    if (!free.length) return;
+    const zone = free[Math.floor(Math.random() * free.length)];
+    state.zones[zone] = {need:nextNeed(zone), patience:1, hinted:false};
+    state.spawned++;
+    renderZone(zone);
+  }
+}
+
+function clearZone(zone){
+  const slot = state.zones[zone];
+  if (!slot) return;
+  els[zone].card.classList.add('good');
+  setTimeout(() => els[zone].card.classList.remove('good'), 500);
+  delete state.zones[zone];
+  renderZone(zone);
+  setTimeout(() => spawn(), 550);
+}
+
+/* ================= AÇÕES ================= */
+function tryServe(zone){
+  if (!state.running) return;
+  const slot = state.zones[zone];
+  if (!slot) return;
+  if (!state.selected){
+    feedback('Escolha um serviço na prateleira antes de atender. 🐾', 'warn');
+    els[zone].card.classList.add('shake');
+    setTimeout(() => els[zone].card.classList.remove('shake'), 350);
+    return;
+  }
+  const svc = state.selected;
+
+  if (svc === slot.need.answer){
+    const pts = 10 + Math.round(slot.patience * 10) + state.combo * 2;
+    state.score += pts;
+    state.combo++;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.served++;
+    state.resolved++;
+    feedback('✅ ' + ING[svc].name + ' resolveu! ' + slot.need.why + ' (+' + pts + ')', 'ok');
+    sfx.correct();
+    state.selected = null;
+    renderSelection();
+    clearZone(zone);
+  } else {
+    state.score = Math.max(0, state.score - 5);
+    state.combo = 0;
+    state.wrong++;
+    state.mistakes.push({need:slot.need, chosen:svc, kind:'erro'});
+    const cat = CATS[ING[slot.need.answer].cat].label;
+    slot.patience = Math.max(0.03, slot.patience - DIFFS[state.diff].wrongPenalty);
+    feedback('❌ ' + ING[svc].name + ' não é o foco aqui. O pedido pede algo de ' + cat + '. Tente outro. (-5)', 'bad');
+    sfx.wrong();
+    els[zone].card.classList.add('shake');
+    setTimeout(() => els[zone].card.classList.remove('shake'), 350);
+    updateBar(zone);
+  }
+  renderHud();
+  checkEnd();
+}
+
+function miss(zone){
+  const slot = state.zones[zone];
+  if (!slot) return;
+  state.hearts--;
+  state.combo = 0;
+  state.missed++;
+  state.resolved++;
+  state.mistakes.push({need:slot.need, chosen:null, kind:'fuga'});
+  feedback('💔 O ' + slot.need.pet + ' ficou sem atendimento. O serviço certo era ' + ING[slot.need.answer].name + '.', 'bad');
+  sfx.heart();
+  renderHud();
+  clearZone(zone);
+  checkEnd();
+}
+
+function useHint(){
+  if (!state.running) return;
+  const active = ZONE_IDS.filter(z => state.zones[z] && !state.zones[z].hinted);
+  if (!active.length){
+    feedback('Nenhuma dica disponível agora.', 'warn');
+    return;
+  }
+  active.sort((a, b) => state.zones[a].patience - state.zones[b].patience);
+  const zone = active[0];
+  const slot = state.zones[zone];
+  slot.hinted = true;
+  state.score = Math.max(0, state.score - 5);
+  renderZone(zone);
+  renderHud();
+  sfx.hint();
+  feedback('💡 Dica para ' + ZONES[zone].name + ': ' + slot.need.hint + ' (-5 pontos)', 'warn');
+}
+
+/* ================= TURNO ================= */
+function resetState(diff){
+  state.diff = diff;
+  state.running = false;
+  state.paused = false;
+  state.score = 0; state.hearts = 3; state.combo = 0; state.bestCombo = 0;
+  state.resolved = 0; state.spawned = 0; state.served = 0; state.missed = 0; state.wrong = 0;
+  state.target = DIFFS[diff].target;
+  state.selected = null; state.mistakes = []; state.zones = {}; state.pools = {};
+  ZONE_IDS.forEach(z => { state.pools[z] = shuffle(BY_ZONE[z].slice()); });
+  if (state.timer){ clearInterval(state.timer); state.timer = null; }
+}
+
+function startShift(diff){
+  resetState(diff);
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  feedback('Turno começou! Escolha um serviço e atenda os pets. 🐾', '');
+  renderHud();
+  renderSelection();
+  renderAllZones();
+  state.running = true;
+  renderPause();
+  spawn();
+  sfx.unlock();
+  sfx.startMusic();
+  state.timer = setInterval(tick, 100);
+  mainEl.focus();
+}
+
+function renderPause(){
+  const b = $('#btnPause');
+  b.textContent = state.paused ? '▶' : '⏸';
+  b.title = state.paused ? 'Continuar (P)' : 'Pausar (P)';
+  b.setAttribute('aria-label', state.paused ? 'Continuar' : 'Pausar');
+  b.setAttribute('aria-pressed', String(state.paused));
+  document.body.classList.toggle('paused', state.paused);
+}
+
+function togglePause(){
+  if (!state.running) return;
+  state.paused = !state.paused;
+  renderPause();
+  sfx.click();
+  if (state.paused){
+    sfx.stopMusic();
+    feedback('⏸ Jogo pausado. Respire e continue quando quiser.', 'warn');
+  } else {
+    sfx.startMusic();
+    feedback('▶ De volta ao balcão!', '');
+  }
+}
+
+function tick(){
+  if (!state.running || state.paused) return;
+  const rate = DIFFS[state.diff].loss * (1 + state.resolved * 0.03) / 10;
+  ZONE_IDS.forEach(zone => {
+    const slot = state.zones[zone];
+    if (!slot) return;
+    slot.patience -= rate;
+    if (slot.patience <= 0){
+      slot.patience = 0;
+      updateBar(zone);
+      miss(zone);
+    } else {
+      updateBar(zone);
+    }
+  });
+}
+
+function checkEnd(){
+  if (!state.running) return;
+  if (state.hearts <= 0 || state.resolved >= state.target) endShift();
+}
+
+function endShift(){
+  state.running = false;
+  state.paused = false;
+  renderPause();
+  if (state.timer){ clearInterval(state.timer); state.timer = null; }
+  sfx.stopMusic();
+  sfx.win();
+  showResult();
+}
+
+function showResult(){
+  const total = Math.max(1, state.resolved);
+  const acc = Math.round(state.served / total * 100);
+  const emoji = acc >= 80 ? '🏆' : acc >= 60 ? '🌟' : '🐾';
+  const title = acc >= 80 ? 'Turno excelente!' : acc >= 60 ? 'Bom trabalho!' : 'Bora treinar mais!';
+  $('#resEmoji').textContent = emoji;
+  $('#resTitle').textContent = title;
+  $('#resScore').innerHTML = state.score + ' <small>pontos</small>';
+  $('#resGrid').innerHTML =
+    '<div><b>' + state.served + '</b><span>Atendidos</span></div>' +
+    '<div><b>' + state.missed + '</b><span>Fugiram</span></div>' +
+    '<div><b>x' + state.bestCombo + '</b><span>Combo máx.</span></div>' +
+    '<div><b>' + acc + '%</b><span>Precisão</span></div>';
+
+  const seen = new Set(), review = [];
+  state.mistakes.forEach(m => {
+    if (!seen.has(m.need.id)){ seen.add(m.need.id); review.push(m); }
+  });
+  const box = $('#resReviewBox');
+  if (review.length){
+    box.hidden = false;
+    $('#resReviewSummary').textContent = 'Revisar necessidades (' + review.length + ')';
+    $('#resReview').innerHTML = review.slice(0, 8).map(m => {
+      const need = m.need, ing = ING[need.answer];
+      return '<li>' +
+        '<b>' + ing.icon + ' ' + ing.name + '</b><span class="tag">' + CATS[ing.cat].label + '</span>' +
+        '<p>' + need.text + '</p>' +
+        '<p class="why">' + need.why + '</p>' +
+        '<small>' + (m.chosen ? 'Você tentou ' + ING[m.chosen].name + '.' : 'O tempo acabou sem atendimento.') + '</small>' +
+      '</li>';
+    }).join('');
+  } else {
+    box.hidden = true;
+  }
+  resultScreen.classList.remove('hidden');
+  $('#btnRestart').focus();
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  if (state.running && !state.paused) togglePause();
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  hud.inert = true;
+  mainEl.inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  hud.inert = false;
+  mainEl.inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= EVENTOS ================= */
+paletteEl.addEventListener('click', e => {
+  const btn = e.target.closest('.svc');
+  if (!btn) return;
+  state.selected = state.selected === btn.dataset.svc ? null : btn.dataset.svc;
+  sfx.click();
+  renderSelection();
+});
+
+zonesEl.addEventListener('click', e => {
+  const btn = e.target.closest('.attend');
+  if (!btn) return;
+  tryServe(btn.closest('.zone').dataset.zone);
+});
+
+$('#btnHint').addEventListener('click', useHint);
+$('#btnPause').addEventListener('click', togglePause);
+$('#btnHub').addEventListener('click', goHub);
+document.addEventListener('keydown', e => {
+  if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey){
+    if (document.querySelector('.a11yPanel.open')) return;
+    e.preventDefault();
+    togglePause();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.running && !state.paused) togglePause();
+});
+$('#btnHubResult').addEventListener('click', goHub);
+
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+
+$$('.diff').forEach(btn => btn.addEventListener('click', () => {
+  $$('.diff').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  sfx.click();
+}));
+$('#btnStart').addEventListener('click', () => {
+  const d = document.querySelector('.diff[aria-pressed="true"]');
+  startShift(d ? d.dataset.diff : 'medio');
+});
+$('#btnRestart').addEventListener('click', () => startShift(state.diff));
+
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yResult').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+renderHud();
+renderSelection();
+renderAllZones();
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

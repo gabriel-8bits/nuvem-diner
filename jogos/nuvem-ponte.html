@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Ponte · Tradutor para AWS</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f3f1ea; --panel:#fffdf8; --panel2:#edf2ef; --ink:#22302a; --muted:#6b7d72; --line:#d8e2d8;
+    --left:#8b7bd8; --right:#3fb0a3; --gold:#e8b04b; --rose:#e58fa6; --green:#5fd3a6; --red:#ef6a6a;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #e6e1f5 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #dcf0ec 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--gold); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(243,241,234,.93); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--gold); color:var(--ink); border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--right)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 9px}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+
+  /* ---------- LAYOUT ---------- */
+  main{max-width:1180px; margin:0 auto; padding:14px 16px 24px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+  .translator{display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr); gap:12px; align-items:start}
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 15px; box-shadow:0 8px 22px rgba(70,90,70,.07)}
+  .panel h2{font-size:15px; margin-bottom:10px; display:flex; align-items:center; gap:7px}
+  .panel h3{font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .panel h3:first-child{margin-top:0}
+  .inputTabs{display:flex; gap:4px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:3px; margin-bottom:10px}
+  .inputTab{
+    flex:1; border:0; background:transparent; color:var(--muted); cursor:pointer;
+    border-radius:8px; padding:8px 9px; font-size:11.5px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .inputTab:hover{color:var(--ink)}
+  .inputTab[aria-selected="true"]{background:var(--panel); color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .inputTab .cnt{
+    font-size:9px; min-width:17px; height:17px; border-radius:99px; display:grid; place-items:center;
+    background:var(--left); color:#fff; padding:0 5px;
+  }
+  .inputTab[aria-selected="true"] .cnt{background:var(--right); color:#082420}
+  .tabPanel h3:first-child{margin-top:0}
+  .tabNote{font-size:11px; color:var(--muted); line-height:1.45; margin-top:10px}
+
+  /* você */
+  .areaChips{display:flex; flex-wrap:wrap; gap:6px}
+  .areaChip{
+    border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:99px; padding:6px 12px; font-size:12px; font-weight:800; cursor:pointer;
+  }
+  .areaChip:hover{border-color:var(--left)}
+  .areaChip[aria-pressed="true"]{border-color:var(--left); background:#ece7fb; color:#4b3a96}
+  .skillList{display:flex; flex-wrap:wrap; gap:6px}
+  .skillChip{
+    border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:9px; padding:7px 10px; font-size:11.5px; font-weight:750; cursor:pointer; text-align:left;
+  }
+  .skillChip:hover{border-color:var(--left)}
+  .skillChip[aria-pressed="true"]{border-color:var(--left); background:#ece7fb; box-shadow:0 0 0 2px rgba(139,123,216,.18)}
+  .skillChip[aria-pressed="true"]::before{content:"✓ "; font-weight:900; color:#5b4a9e}
+  .freeAdd{margin-top:12px}
+  .freeAdd label{display:block; font-size:10.5px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:5px}
+  .freeRow{display:flex; gap:6px}
+  .freeRow input{
+    flex:1; min-width:0; border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:9px; padding:8px 10px; font-size:12px; font-family:inherit;
+  }
+  .freeRow input:focus{outline:none; border-color:var(--left)}
+  .freeRow button{
+    border:0; border-radius:9px; padding:8px 12px; background:var(--left); color:#fff; font-weight:900; font-size:11.5px; cursor:pointer;
+  }
+  .freeList{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .freeChip{
+    display:flex; align-items:center; gap:5px; background:#f4eefc; border:1px solid #d8cbf3;
+    border-radius:99px; padding:4px 6px 4px 10px; font-size:11px; font-weight:800; color:#4b3a96;
+  }
+  .freeChip button{border:0; background:#d8cbf3; color:#4b3a96; width:18px; height:18px; border-radius:50%; cursor:pointer; font-weight:900; line-height:1; padding:0}
+  .freeChip.prof{background:#fff4dd; border-color:#ecd9a8; color:#7a5900}
+  .freeChip.prof button{background:#ecd9a8; color:#7a5900}
+  .genRow{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+
+  .btnPrimary{
+    border:0; border-radius:11px; padding:11px 18px; cursor:pointer;
+    background:var(--right); color:#082420; font-weight:900; font-size:13px;
+    box-shadow:0 6px 16px rgba(63,176,163,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.04)}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:10px 14px; cursor:pointer; font-weight:800; font-size:12px;
+  }
+  .btnGhost:hover{border-color:var(--right)}
+
+  /* relatório */
+  .reportPanel{border-left:5px solid var(--right)}
+  .rTag{font-size:9.5px; font-weight:900; letter-spacing:.09em; text-transform:uppercase; color:var(--right)}
+  .reportHead h2{font-size:20px; line-height:1.25; margin:4px 0 6px; letter-spacing:-.3px}
+  .roleName{font-size:12.5px; font-weight:900; color:#1f6b5c}
+  .roleDesc{font-size:11.5px; color:var(--muted); line-height:1.45; margin-top:3px}
+  .svcChips{display:flex; flex-wrap:wrap; gap:5px}
+  .svcChip{
+    display:flex; align-items:center; gap:4px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:8px; padding:4px 8px; font-size:10.5px; font-weight:800;
+  }
+  .svcChip .ico{font-size:13px}
+  .bridge{
+    background:var(--panel2); border:1px solid var(--line); border-left:4px solid var(--left);
+    border-radius:11px; padding:10px 12px; margin-bottom:7px;
+  }
+  .bPair{font-size:12.5px; font-weight:900; color:var(--ink); line-height:1.35}
+  .bYou{color:#5b4a9e}
+  .bArrow{color:var(--muted); margin:0 3px}
+  .bTech{color:#1f6b5c}
+  .bWhy{font-size:11.5px; color:var(--muted); line-height:1.4; margin-top:4px}
+  .bSvcs{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px}
+  .bSvc{font-size:9.5px; font-weight:900; background:#fff; border:1px solid var(--line); border-radius:99px; padding:2px 7px; color:#1f6b5c}
+  .pathList{margin:0; padding-left:20px; font-size:12px; line-height:1.55; color:var(--muted)}
+  .pathList b{color:var(--ink)}
+  .projectBox{background:#f0f8f5; border:1px solid #cfe6dd; border-radius:11px; padding:11px 13px; font-size:12px; line-height:1.5; color:#2b5a4e}
+  .projectBox b{color:#124b3d}
+  .reportEmpty{color:var(--muted); font-size:12.5px; line-height:1.5; padding:8px 2px}
+  .reportEmpty b{color:var(--ink)}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,45,35,.5); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,50,35,.3);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--gold); color:var(--ink); border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .noteSmall{font-size:11px; color:var(--muted); margin-top:8px; line-height:1.45}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--right); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --left:#c6b4ff; --right:#8cf0e0; --gold:#ffe08a; --green:#8ff5c8; --red:#ff9b9b;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast .areaChip[aria-pressed="true"],.a11y-contrast .skillChip[aria-pressed="true"]{background:#241a44; color:#fff}
+  .a11y-contrast .projectBox{background:#0d1f1a; color:#d8fff2; border-color:#4f7a6e}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.bad{color:#ffb3c2}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-big .skillChip{font-size:13.5px} .a11y-big .bWhy{font-size:13px} .a11y-big .msg{font-size:14px}
+  .a11y-big .rules{font-size:13.5px} .a11y-big .reportHead h2{font-size:24px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  .msg{
+    min-height:38px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--green); color:#1f6b4e}
+  .msg.warn{border-left-color:var(--gold); color:#7a5900}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:900px){
+    .translator{grid-template-columns:1fr}
+    .reportPanel{border-left:1px solid var(--line); border-top:5px solid var(--right)}
+  }
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .panel{padding:11px 11px; border-radius:14px}
+    .reportHead h2{font-size:18px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o tradutor</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">🌉 Nuvem Ponte <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Habilidades</span><b id="statSkills">0</b></div>
+    <div class="stat"><span>Serviços AWS</span><b id="statSvcs">0</b></div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="translator">
+    <section class="panel youPanel" aria-labelledby="youTitle">
+      <h2 id="youTitle">🧑 Sua área e habilidades</h2>
+
+      <div class="inputTabs" role="tablist" aria-label="Entrada de habilidades">
+        <button class="inputTab" id="tabBtnProf" type="button" role="tab" aria-selected="true" aria-controls="tabProf" tabindex="0">🧑 Profissões <span class="cnt" id="cntProf">0</span></button>
+        <button class="inputTab" id="tabBtnFree" type="button" role="tab" aria-selected="false" aria-controls="tabFree" tabindex="-1">✍️ Habilidades livres <span class="cnt" id="cntFree">0</span></button>
+      </div>
+
+      <div class="tabPanel" id="tabProf" role="tabpanel" aria-labelledby="tabBtnProf">
+        <h3>Área</h3>
+        <div class="areaChips" id="areaChips" role="group" aria-label="Sua área"></div>
+
+        <h3>O que você já sabe fazer</h3>
+        <div class="skillList" id="skillList" role="group" aria-label="Suas habilidades"></div>
+      </div>
+
+      <div class="tabPanel" id="tabFree" role="tabpanel" aria-labelledby="tabBtnFree" hidden>
+        <div class="freeAdd">
+          <label for="freeProfInput">Profissão (livre)</label>
+          <div class="freeRow">
+            <input id="freeProfInput" type="text" maxlength="60" placeholder="ex.: músico, professor, analista de RH...">
+            <button id="btnApplyProf" type="button">Aplicar</button>
+          </div>
+          <div class="freeList" id="profList"></div>
+        </div>
+        <div class="freeAdd">
+          <label for="freeInput">Descreva uma habilidade sua</label>
+          <div class="freeRow">
+            <input id="freeInput" type="text" maxlength="80" placeholder="ex.: liderança de equipe, análise de dados...">
+            <button id="btnAddFree" type="button">Adicionar</button>
+          </div>
+          <div class="freeList" id="freeList"></div>
+        </div>
+        <p class="tabNote">Ex.: “liderança de equipe”, “análise de dados”, “negociação com fornecedores”. Cada habilidade livre entra na tradução junto com as da profissão.</p>
+      </div>
+
+      <div class="genRow">
+        <button class="btnPrimary" id="btnGen" type="button">🎲 Gerar outra versão</button>
+        <button class="btnGhost" id="btnClear" type="button">🧹 Limpar</button>
+      </div>
+    </section>
+
+    <section class="panel reportPanel" id="reportPanel" aria-live="polite" aria-labelledby="reportTitle">
+      <span class="rTag">Sua tradução para AWS</span>
+      <div class="reportHead">
+        <h2 id="reportTitle">Escolha suas habilidades para começar</h2>
+        <p class="roleName" id="roleName"></p>
+        <p class="roleDesc" id="roleDesc"></p>
+      </div>
+      <div id="reportBody">
+        <div class="reportEmpty">
+          <b>Como funciona:</b> marque uma ou mais habilidades da sua área (ou escreva as suas) e eu gero uma tradução para o mundo AWS: perfil sugerido, pontes, caixa de ferramentas, trilha e projeto.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Dica: combine 3 ou mais habilidades para uma tradução mais rica.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">🌉</span>
+      <h1 id="startTitle">Nuvem Ponte</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">Um tradutor generativo entre a sua área e o mundo AWS. Você traz as habilidades; ele gera o resto: perfil em nuvem, pontes, ferramentas, trilha e um projeto para praticar.</p>
+    <h2>Como funciona</h2>
+    <ul class="rules">
+      <li>Escolha sua área e marque as habilidades que você já tem.</li>
+      <li>Escreva habilidades livres se quiser algo fora da lista.</li>
+      <li>A tradução é gerada na hora e muda conforme suas escolhas.</li>
+      <li>Use <b>🎲 Gerar outra versão</b> para embaralhar as sugestões.</li>
+      <li>Não existe resposta certa ou errada: é exploração.</li>
+    </ul>
+    <p class="noteSmall">🤖 A geração roda no seu navegador, a partir de padrões de texto e de uma base curada de habilidades e serviços AWS. Nada é enviado a nenhum servidor.</p>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar a traduzir ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+/* ================= SERVIÇOS AWS ================= */
+const SERVICES = [
+  {id:'s3', name:'S3', icon:'📦', cat:'storage', role:'guardar arquivos', alias:/S3/},
+  {id:'ec2', name:'EC2', icon:'🖥️', cat:'compute', role:'rodar a aplicação', alias:/EC2/},
+  {id:'lambda', name:'Lambda', icon:'⚡', cat:'compute', role:'processar eventos', alias:/Lambda/},
+  {id:'rds', name:'RDS', icon:'🗄️', cat:'database', role:'guardar dados relacionais', alias:/RDS/},
+  {id:'dynamodb', name:'DynamoDB', icon:'🗃️', cat:'database', role:'consultar dados por chave', alias:/DynamoDB/},
+  {id:'athena', name:'Athena', icon:'🔎', cat:'database', role:'consultar dados com SQL', alias:/Athena/},
+  {id:'cloudfront', name:'CloudFront', icon:'🌐', cat:'network', role:'entregar conteúdo rápido', alias:/CloudFront/},
+  {id:'route53', name:'Route 53', icon:'🧭', cat:'network', role:'resolver o domínio', alias:/Route 53/},
+  {id:'vpc', name:'VPC', icon:'🕸️', cat:'network', role:'isolar a rede', alias:/VPC/},
+  {id:'elb', name:'ELB', icon:'⚖️', cat:'network', role:'distribuir tráfego', alias:/ELB/},
+  {id:'apigw', name:'API Gateway', icon:'🚪', cat:'network', role:'expor a API', alias:/API Gateway/},
+  {id:'autoscaling', name:'Auto Scaling', icon:'📈', cat:'management', role:'crescer sob demanda', alias:/Auto Scaling/},
+  {id:'cloudwatch', name:'CloudWatch', icon:'📊', cat:'management', role:'monitorar e alarmar', alias:/CloudWatch/},
+  {id:'cloudtrail', name:'CloudTrail', icon:'🧾', cat:'management', role:'auditar ações', alias:/CloudTrail/},
+  {id:'costexplorer', name:'Cost Explorer', icon:'💸', cat:'management', role:'acompanhar custos', alias:/Cost Explorer/},
+  {id:'budgets', name:'Budgets', icon:'📉', cat:'management', role:'definir limites de gasto', alias:/Budgets/},
+  {id:'wellarch', name:'Well-Architected', icon:'🏛️', cat:'management', role:'revisar boas práticas', alias:/Well-Architected/},
+  {id:'sqs', name:'SQS', icon:'📬', cat:'integration', role:'enfileirar pedidos', alias:/SQS/},
+  {id:'sns', name:'SNS', icon:'📣', cat:'integration', role:'notificar interessados', alias:/SNS/},
+  {id:'kinesis', name:'Kinesis', icon:'🌊', cat:'integration', role:'processar fluxo em tempo real', alias:/Kinesis/},
+  {id:'iam', name:'IAM', icon:'🔐', cat:'security', role:'controlar permissões', alias:/IAM/},
+  {id:'kms', name:'KMS', icon:'🔑', cat:'security', role:'criptografar dados', alias:/KMS/},
+  {id:'waf', name:'WAF', icon:'🛡️', cat:'security', role:'filtrar requisições', alias:/WAF/},
+  {id:'shield', name:'Shield', icon:'🚧', cat:'security', role:'proteger contra DDoS', alias:/Shield/},
+  {id:'secretsmanager', name:'Secrets Manager', icon:'🗝️', cat:'security', role:'guardar segredos', alias:/Secrets Manager/},
+];
+const SVC_BY_ID = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+
+const ROLES = {
+  security:{name:'Segurança e governança na nuvem', desc:'Seu olhar de cuidado, sigilo e responsabilidade combina com controlar acessos, proteger dados e auditar o que acontece.'},
+  integration:{name:'Arquitetura de integração e eventos', desc:'Você conecta pessoas e processos; na nuvem isso vira filas, notificações e fluxos de eventos.'},
+  management:{name:'Operações e observabilidade (DevOps/SRE)', desc:'Acompanhar sinais, agir no tempo certo e ajustar a capacidade é operar sistemas em produção.'},
+  network:{name:'Infraestrutura e redes na nuvem', desc:'Pensar em fluxo, entrada e saída é planejar rede, distribuição e entrega.'},
+  storage:{name:'Engenharia de dados e armazenamento', desc:'Organizar, guardar e recuperar informação é o coração de dados na nuvem.'},
+  database:{name:'Engenharia de dados', desc:'Classificar, consultar e cruzar informações é trabalhar com bancos e analytics.'},
+  compute:{name:'Desenvolvimento e computação em nuvem', desc:'Transformar necessidade em algo que roda é o mesmo que construir aplicações na nuvem.'},
+};
+
+const HEADLINES = [
+  'Seu repertório de {area} tem muito a ver com {role}.',
+  'Você já pensa como {role}: falta só o vocabulário da nuvem.',
+  'De {area} para a nuvem: seu jeito de trabalhar encaixa em {role}.',
+  'A ponte entre {area} e AWS passa por {role}.',
+];
+
+const PROJECT_USE_CASES = [
+  [/cuidado|sa[uú]de|hospital|cl[ií]nic/i, ['prontuário seguro de pacientes', 'agenda de teleconsulta', 'triagem de atendimentos']],
+  [/dados|pesquisa|an[aá]lise/i, ['pipeline de dados abertos', 'painel de indicadores', 'laboratório de experimentos']],
+  [/m[ií]dia|conte[uú]do|comunica/i, ['catálogo de mídia', 'portal de notícias', 'acervo digital']],
+  [/seguran[çc]a|governan[çc]a|direito|privacidade/i, ['cofre de documentos com auditoria', 'portal de compliance', 'gestão de acessos']],
+  [/infra|rede|log[ií]stica|transporte/i, ['rastreio de entregas', 'landing zone', 'mapa de rotas']],
+  [/educa|ensin/i, ['portal de cursos', 'sala de aula virtual', 'biblioteca de materiais']],
+  [/finan|gest[aã]o|custo/i, ['controle de custos por projeto', 'dashboard financeiro', 'catálogo de produtos']],
+  [/com[eé]rcio|produto|cliente|atendimento/i, ['central de atendimento', 'catálogo de loja', 'checkout de pedidos']],
+  [/social|pessoas|cultura|evento/i, ['rede de apoio comunitária', 'agenda cultural', 'gestão de voluntários']],
+  [/of[ií]cio|arte|produ/i, ['portfólio de projetos', 'controle de encomendas', 'acervo criativo']],
+  [/reparo|manuten|opera/i, ['central de chamados técnicos', 'painel de manutenção', 'checklist de campo']],
+];
+const PROJECT_FALLBACK_UC = ['MVP de aplicativo', 'micro-SaaS', 'projeto de portfólio', 'automação pessoal'];
+
+const PROJECT_TEMPLATES = [
+  c => 'Crie um ' + c.uc + ': ' + c.s0 + ' para ' + c.r0 + ', ' + c.s1 + ' para ' + c.r1 + ' e ' + c.s2 + ' para ' + c.r2 + '.',
+  c => 'Comece com um protótipo de ' + c.uc + ': use ' + c.s0 + ' (' + c.r0 + ') e ' + c.s1 + ' (' + c.r1 + '); depois acrescente ' + c.s2 + ' (' + c.r2 + ').',
+  c => 'Desafio: ' + c.uc + '. ' + c.s0 + ' recebe, ' + c.s1 + ' processa e ' + c.s2 + ' guarda o resultado.',
+  c => 'Monte em 3 camadas para o ' + c.uc + ': ' + c.s0 + ' na entrada, ' + c.s1 + ' no processamento e ' + c.s2 + ' na saída.',
+  c => 'Projeto guiado: escreva o requisito do ' + c.uc + ', desenhe com ' + c.s0 + ' e ' + c.s1 + ', e valide com ' + c.s2 + '.',
+];
+const PROJECT_SUCCESS = [
+  'documentar a decisão', 'medir latência e custo', 'ter um teste automatizado',
+  'desenhar o diagrama antes de codar', 'pedir revisão de alguém da área',
+];
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function seedFrom(str){
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function generateProject(bridges, services, variant){
+  const rnd = mulberry32(seedFrom(bridges.map(b => b.skill).join('|') + '#v' + variant));
+  const pool = services.length ? services : [SVC_BY_ID.iam, SVC_BY_ID.cloudwatch, SVC_BY_ID.s3];
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const s0 = pool[0];
+  const rest = pool.slice(1);
+  const s1 = rest.length ? pick(rest) : s0;
+  const rest2 = rest.filter(s => s.id !== s1.id);
+  const s2 = rest2.length ? pick(rest2) : (rest.length ? rest[0] : s0);
+
+  const profile = bridges.map(b => b.profile).filter(Boolean)[0];
+  const pname = profile ? profile.name : '';
+  const ucRule = PROJECT_USE_CASES.find(r => r[0].test(pname));
+  const uc = ucRule ? pick(ucRule[1]) : pick(PROJECT_FALLBACK_UC);
+
+  const c = {
+    uc,
+    s0:s0.icon + ' ' + s0.name, r0:s0.role,
+    s1:s1.icon + ' ' + s1.name, r1:s1.role,
+    s2:s2.icon + ' ' + s2.name, r2:s2.role,
+  };
+  return pick(PROJECT_TEMPLATES)(c) + ' Critério de sucesso: ' + pick(PROJECT_SUCCESS) + '.';
+}
+
+/* ================= ÁREAS E HABILIDADES ================= */
+const AREAS = [
+  {
+    id:'psi', label:'Psicologia', emoji:'🧠', blurb:'Escuta, vínculo, diagnóstico e cuidado.',
+    pairs:[
+      {skill:'Escuta ativa e entrevista', tech:'Levantamento de requisitos', why:'Ouvir sem julgar e devolver o que entendeu é a base da entrevista com stakeholders: você transforma a dor do cliente em requisito.', aws:'Na AWS: escreva user stories e valide com quem pediu.'},
+      {skill:'Triagem e priorização de casos', tech:'Fila com prioridade', why:'Separar o urgente da rotina é o que uma fila faz: mensagens esperam e são processadas na ordem certa.', aws:'Na AWS: SQS + Lambda processando por prioridade.'},
+      {skill:'Diagnóstico e hipóteses', tech:'Observabilidade e troubleshooting', why:'Levantar hipótese, olhar evidência e descartar causa é o mesmo raciocínio do debug guiado por métricas e logs.', aws:'Na AWS: CloudWatch para métricas, logs e alarmes.'},
+      {skill:'Sigilo do prontuário', tech:'Controle de acesso e criptografia', why:'Quem pode ver o quê e com que proteção é o coração da segurança da informação.', aws:'Na AWS: IAM + KMS + Secrets Manager.'},
+      {skill:'Supervisão e estudo de caso', tech:'Code review e postmortem', why:'Revisar o trabalho com outro olhar e aprender com o caso é a mesma lógica da revisão de código e da análise pós-incidente.', aws:'Na AWS: postmortems sem culpa, com ações registradas.'},
+    ],
+  },
+  {
+    id:'enf', label:'Enfermagem', emoji:'🩺', blurb:'Cuidado, triagem, protocolo e plantão.',
+    pairs:[
+      {skill:'Aferir sinais vitais', tech:'Monitoramento e alarmes', why:'Medir, comparar com a faixa normal e alarmar quando sai dela é exatamente monitorar.', aws:'Na AWS: CloudWatch com alarmes por limite.'},
+      {skill:'Protocolo de triagem', tech:'Roteamento por prioridade', why:'Classificar risco e encaminhar cada caso ao lugar certo é roteamento de requisições.', aws:'Na AWS: SQS + Lambda, ou API Gateway com regras.'},
+      {skill:'Assepsia e EPI', tech:'Segurança em camadas', why:'Barreiras antes do contato com o paciente são o mesmo princípio da defesa em profundidade.', aws:'Na AWS: IAM, WAF, KMS e privilégio mínimo.'},
+      {skill:'Registro no prontuário', tech:'Logs e auditoria', why:'Registrar quem fez o quê e quando é literalmente um log de auditoria.', aws:'Na AWS: CloudTrail + logs estruturados.'},
+      {skill:'Escala de plantão', tech:'Capacidade e Auto Scaling', why:'Dimensionar a equipe pelo movimento é planejar capacidade sob demanda.', aws:'Na AWS: Auto Scaling e limites de serviço.'},
+    ],
+  },
+  {
+    id:'dir', label:'Direito', emoji:'⚖️', blurb:'Contratos, provas, privacidade e argumentação.',
+    pairs:[
+      {skill:'Contrato e cláusulas', tech:'Políticas como código', why:'Regras escritas, claras e verificáveis viram política de acesso versionada.', aws:'Na AWS: IAM policies versionadas e revisadas.'},
+      {skill:'Prova e cadeia de custódia', tech:'Integridade de logs', why:'Garantir que a evidência não foi alterada é o mesmo que manter logs confiáveis e imutáveis.', aws:'Na AWS: CloudTrail + S3 com versionamento.'},
+      {skill:'LGPD e sigilo', tech:'Privacidade e criptografia', why:'Minimizar dados, controlar acesso e criptografar é o que a LGPD pede na prática.', aws:'Na AWS: KMS, Secrets Manager e IAM.'},
+      {skill:'Jurisprudência e precedentes', tech:'Reúso de padrões', why:'Partir de decisões já testadas evita reinventar a roda e reduz risco.', aws:'Na AWS: Well-Architected Framework e templates.'},
+      {skill:'Audiência e argumentação', tech:'Comunicação técnica e ADRs', why:'Convencer com evidência é documentar a decisão com contexto, alternativas e trade-offs.', aws:'Na AWS: registre ADRs e apresente os trade-offs.'},
+    ],
+  },
+  {
+    id:'ges', label:'Gestão', emoji:'📊', blurb:'Processos, pessoas, custos e indicadores.',
+    pairs:[
+      {skill:'Fluxo de caixa', tech:'FinOps e custos', why:'Entrada e saída de recurso, previsão e corte de desperdício é otimização de custo.', aws:'Na AWS: Cost Explorer, Budgets e tags de alocação.'},
+      {skill:'Organograma e papéis', tech:'IAM: usuários, papéis e permissões', why:'Definir quem faz o quê é desenhar papéis e permissões.', aws:'Na AWS: IAM roles com privilégio mínimo.'},
+      {skill:'Gargalo de processo', tech:'Fila e throughput', why:'Achar onde trava e absorver o pico é arquitetar com filas e medir vazão.', aws:'Na AWS: SQS e métricas de profundidade da fila.'},
+      {skill:'Planejamento de capacidade', tech:'Escalabilidade', why:'Prever demanda e ajustar recurso é o que o Auto Scaling automatiza.', aws:'Na AWS: Auto Scaling guiado por métricas.'},
+      {skill:'Indicadores (KPIs)', tech:'Dashboards e métricas', why:'Escolher o que medir e acompanhar tendência é construir observabilidade.', aws:'Na AWS: dashboards no CloudWatch.'},
+    ],
+  },
+];
+
+/* ================= MOTOR DE TRADUÇÃO LIVRE ================= */
+const DOMAINS = [
+  {re:/desentup|encanad|hidr[aá]ulic|eletric|mec[aâ]nic|repar|consert|manuten|instalad|marceneir|serralher|t[eé]cnic/i, short:'reparos', roleCat:'management',
+    tech:'Diagnóstico e manutenção de sistemas', svcs:['cloudwatch', 'ec2', 'iam'],
+    why:'Quem repara isola o problema, testa hipóteses e documenta a solução: é o mesmo ciclo de operar e manter sistemas na nuvem.',
+    aws:'Na AWS: CloudWatch para diagnosticar, EC2 para o ambiente e IAM para acesso seguro.'},
+  {re:/m[eé]dic|enferm|sa[uú]de|dentist|farmac|fisio|nutri|psic|terapeut|cuidador|veterin|cl[ií]nic/i, short:'saúde', roleCat:'security',
+    tech:'Operação, monitoramento e cuidado com o serviço', svcs:['cloudwatch', 'iam', 'kms'],
+    why:'Acompanhar sinais, seguir protocolo e registrar o cuidado é operar serviços em produção com segurança e observabilidade.',
+    aws:'Na AWS: CloudWatch para sinais, IAM para acesso e KMS para proteção.'},
+  {re:/professor|professora|ensin|educa|pedagog|tutor|mentor|instrutor|orientador|e-learning/i, short:'educação', roleCat:'integration',
+    tech:'Documentação técnica e capacitação', svcs:['s3', 'cloudfront', 'iam'],
+    why:'Explicar, organizar material e formar pessoas é a base de treinamento, documentação e arquitetura de soluções.',
+    aws:'Na AWS: S3 para materiais, CloudFront para entrega e IAM para acesso.'},
+  {re:/advog|jur[ií]dic|direito|promotor|juiz|delegad|paralegal/i, short:'direito', roleCat:'security',
+    tech:'Governança, privacidade e auditoria', svcs:['iam', 'kms', 'cloudtrail'],
+    why:'Regras claras, controle de acesso e registro do que aconteceu são a base da governança em nuvem.',
+    aws:'Na AWS: IAM para permissões, KMS para criptografia e CloudTrail para auditoria.'},
+  {re:/m[uú]sic|artista|ator|atriz|dan[çc]|pintor|escritor|poeta|designer|fotógraf|v[ií]deo|cinema|cineast/i, short:'artes', roleCat:'storage',
+    tech:'Criação e distribuição de conteúdo digital', svcs:['s3', 'cloudfront', 'lambda'],
+    why:'Criar, organizar e entregar conteúdo é montar um pipeline de mídia: acervo, processamento e distribuição.',
+    aws:'Na AWS: S3 para o acervo, CloudFront para entrega e Lambda para automações.'},
+  {re:/vended|vendas|loja|com[eé]rcio|atendente|caixa|balconista|empreend/i, short:'comércio', roleCat:'compute',
+    tech:'Produto, atendimento e experiência do cliente', svcs:['dynamodb', 'cloudfront', 'sns'],
+    why:'Entender o cliente, mostrar valor e acompanhar o pedido é construir produto e relacionamento.',
+    aws:'Na AWS: DynamoDB para o catálogo, CloudFront para a vitrine e SNS para avisos.'},
+  {re:/cozinh|chef|gar[çc]om|barista|confeiteir|padeir|restaurante|gastronom/i, short:'gastronomia', roleCat:'integration',
+    tech:'Processos, filas e experiência do cliente', svcs:['sqs', 'sns', 'dynamodb'],
+    why:'Organizar pedidos, priorizar e servir no tempo certo é desenhar filas e fluxos assíncronos.',
+    aws:'Na AWS: SQS para pedidos, SNS para avisos e DynamoDB para o cardápio.'},
+  {re:/motorista|entregador|log[ií]stic|transport|taxi|motoboy|piloto|comiss[aá]ri/i, short:'transporte', roleCat:'network',
+    tech:'Roteamento, filas e logística', svcs:['route53', 'sqs', 'cloudwatch'],
+    why:'Planejar rota, acompanhar entrega e reagir a imprevistos é arquitetar fluxos com monitoramento.',
+    aws:'Na AWS: Route 53 para endereços, SQS para pedidos e CloudWatch para acompanhar.'},
+  {re:/engenheir|arquitet|pedreir|mestre de obras|obra|constru/i, short:'construção', roleCat:'network',
+    tech:'Projeto, estrutura e planejamento', svcs:['vpc', 'elb', 'autoscaling'],
+    why:'Planejar estrutura para crescer com segurança é projetar rede, distribuição e capacidade.',
+    aws:'Na AWS: VPC para o alicerce, ELB para distribuir e Auto Scaling para crescer.'},
+  {re:/gerente|gestor|gestora|administrad|coordenad|diretor|analista de neg|product owner|scrum|consultor|head de produto/i, short:'gestão', roleCat:'management',
+    tech:'Governança, processos e indicadores', svcs:['iam', 'budgets', 'cloudwatch', 'wellarch'],
+    why:'Definir papéis, acompanhar indicadores e controlar custos é governança na nuvem.',
+    aws:'Na AWS: IAM para papéis, Budgets para gastos e CloudWatch para indicadores.'},
+  {re:/program|desenvolved|\bdev\b|analista de sistemas|engenheiro de software/i, short:'tecnologia', roleCat:'compute',
+    tech:'Construção de software e soluções', svcs:['ec2', 'lambda', 'apigw', 'wellarch'],
+    why:'Transformar necessidade em algo que roda é o que faz um desenvolvedor de nuvem.',
+    aws:'Na AWS: EC2 para servidores, Lambda para eventos e API Gateway para expor.'},
+  {re:/seguran[çc]a|vigilante|policial|militar|bombeir|guarda|detetive|per[ií]to|pentest|forense/i, short:'segurança', roleCat:'security',
+    tech:'Segurança, controle de acesso e resposta a incidentes', svcs:['iam', 'waf', 'cloudtrail'],
+    why:'Prevenir, detectar e registrar é o ciclo clássico de segurança aplicado à nuvem.',
+    aws:'Na AWS: IAM para acesso, WAF para filtrar e CloudTrail para auditoria.'},
+  {re:/manicure|cabel|barbeir|estetic|maqui|sobrancelha|depila/i, short:'beleza', roleCat:'integration',
+    tech:'Agenda, atendimento e experiência do cliente', svcs:['dynamodb', 'sns', 'cloudwatch'],
+    why:'Agendar, atender e acompanhar a satisfação é o mesmo ciclo de um produto de serviços na nuvem.',
+    aws:'Na AWS: DynamoDB para a agenda, SNS para lembrar clientes e CloudWatch para acompanhar.'},
+  {re:/cientist|pesquisador|pesquisadora|bi[oó]log|qu[ií]mic|f[ií]sic|matem[aá]tic|astr[oô]nom|ge[oó]graf|historiador|estat[ií]stic|antrop|arque[oó]log|soci[oó]log|fil[oó]sof|te[oó]log|mission[aá]ri|urbanista|diplomata|sanitar|epidemiolog|genetic|biotecn|bioinform|researcher|ética de ia|ético de ia/i, short:'ciência', roleCat:'database',
+    tech:'Pesquisa aplicada e análise de dados', svcs:['s3', 'athena', 'kinesis'],
+    why:'Investigar, medir e interpretar evidências é a base de analytics e de experimentação na nuvem.',
+    aws:'Na AWS: S3 para os dados, Athena para consultas e Kinesis para fluxo em tempo real.'},
+  {re:/jornal|publicit|social media|rela[çc][oõ]es p[uú]blicas|redator|locutor|dublador|roteirista|editor|revisor|sonoplasta|comunic|growth|copywriter|ux writer|writer|narrador/i, short:'comunicação', roleCat:'storage',
+    tech:'Comunicação e produção de conteúdo', svcs:['s3', 'cloudfront', 'sns'],
+    why:'Escrever, editar e distribuir informação é montar um pipeline de conteúdo com entrega e audiência.',
+    aws:'Na AWS: S3 para o acervo, CloudFront para entrega e SNS para avisos.'},
+  {re:/agr[oô]nom|zootecn|agropecu|pecuar|pescador|jardineir|paisag|agricult|rural/i, short:'agro', roleCat:'database',
+    tech:'Operação de campo e dados', svcs:['kinesis', 's3', 'cloudwatch'],
+    why:'Acompanhar produção, sensores e resultados é juntar operação com dados na nuvem.',
+    aws:'Na AWS: Kinesis para sensores, S3 para histórico e CloudWatch para acompanhar.'},
+  {re:/mestre de cerim|produtor cultural|curador|restaurador|museu|evento/i, short:'eventos', roleCat:'storage',
+    tech:'Produção cultural e curadoria', svcs:['s3', 'sqs', 'cloudfront'],
+    why:'Organizar acervo, eventos e experiências é orquestrar conteúdo, filas e entrega.',
+    aws:'Na AWS: S3 para o acervo, SQS para a fila de produção e CloudFront para divulgação.'},
+  {re:/ourives|ceramista|costureir|sapateir|tatuador|figurinista|artes[aã]o|carpinteir|marceneir|chaveir/i, short:'ofícios', roleCat:'management',
+    tech:'Ofícios criativos e produção', svcs:['s3', 'sqs', 'cloudwatch'],
+    why:'Criar peças, controlar pedidos e cuidar da qualidade é operar uma pequena linha de produção.',
+    aws:'Na AWS: S3 para portfólio, SQS para pedidos e CloudWatch para acompanhar.'},
+  {re:/contador|contab|economista|auditor|banc[aá]ri|corretor de im[oó]veis|corretor de seguros|financeir|investidor|controller|tesour/i, short:'finanças', roleCat:'management',
+    tech:'Análise financeira e governança de custos', svcs:['costexplorer', 'budgets', 'iam'],
+    why:'Controlar entradas, saídas, risco e conformidade é o mesmo que governar custos e acesso na nuvem.',
+    aws:'Na AWS: Cost Explorer para custos, Budgets para limites e IAM para acesso.'},
+  {re:/faxin|diarista|zelador|limpeza|governanta|camareir/i, short:'limpeza', roleCat:'management',
+    tech:'Operação e confiabilidade', svcs:['cloudwatch', 'iam', 'autoscaling'],
+    why:'Manter o ambiente saudável, seguir rotina e registrar o que foi feito é operar com confiabilidade.',
+    aws:'Na AWS: CloudWatch para acompanhar, IAM para acesso e Auto Scaling para dimensionar.'},
+  {re:/recrut|rh\b|talent|analista de pessoas|psic[oó]logo organizacional|business partner|headhunter/i, short:'rh', roleCat:'integration',
+    tech:'Papéis, permissões e cultura de equipe', svcs:['iam', 'cloudwatch', 'wellarch'],
+    why:'Definir papéis, acompanhar pessoas e cuidar da cultura é o mesmo que desenhar IAM e governança.',
+    aws:'Na AWS: IAM para papéis, CloudWatch para acompanhar e Well-Architected para revisar.'},
+  {re:/tradutor|int[eé]rprete|linguista|idioma|localizador/i, short:'idiomas', roleCat:'integration',
+    tech:'Comunicação multilíngue e documentação', svcs:['s3', 'cloudfront', 'sns'],
+    why:'Traduzir contexto e adaptar a mensagem é documentar e entregar conteúdo para públicos diferentes.',
+    aws:'Na AWS: S3 para conteúdo, CloudFront para entrega e SNS para comunicação.'},
+  {re:/bibliotec|arquivist|muse[oó]log|documenta/i, short:'informação', roleCat:'storage',
+    tech:'Gestão da informação e acervo', svcs:['s3', 'athena', 'cloudtrail'],
+    why:'Classificar, preservar e recuperar informação é organizar dados e metadados na nuvem.',
+    aws:'Na AWS: S3 para o acervo, Athena para consultar e CloudTrail para auditoria.'},
+  {re:/atleta|personal|treinador|fitness|yoga|esport|educa[çc][aã]o f[ií]sica/i, short:'esportes', roleCat:'management',
+    tech:'Treino, disciplina e melhoria contínua', svcs:['cloudwatch', 'autoscaling', 's3'],
+    why:'Medir desempenho, ajustar carga e evoluir com disciplina é o mesmo que monitorar e escalar um sistema.',
+    aws:'Na AWS: CloudWatch para métricas, Auto Scaling para carga e S3 para histórico.'},
+  {re:/socorrista|salva-vidas|carcereir|despachante|perito criminal|agente de tr[aâ]nsito/i, short:'serviços', roleCat:'security',
+    tech:'Serviço público, protocolo e emergência', svcs:['cloudwatch', 'iam', 'cloudtrail'],
+    why:'Seguir protocolo, agir sob pressão e registrar ocorrências é operar sistemas críticos com segurança.',
+    aws:'Na AWS: CloudWatch para acompanhar, IAM para acesso e CloudTrail para auditoria.'},
+  {re:/bailarin|core[oó]graf|cen[oó]graf|ilustrador|animador/i, short:'artes', roleCat:'storage',
+    tech:'Criação visual e produção de conteúdo', svcs:['s3', 'cloudfront', 'lambda'],
+    why:'Criar, montar e distribuir visual e cena é produzir conteúdo para entrega digital.',
+    aws:'Na AWS: S3 para o acervo, CloudFront para entrega e Lambda para automações.'},
+  {re:/sorveteir|degustador|sommelier|ma[iî]tre/i, short:'gastronomia', roleCat:'integration',
+    tech:'Experiência, curadoria e operação', svcs:['dynamodb', 'sns', 'sqs'],
+    why:'Selecionar, servir e encantar o cliente é operar experiência com processo.',
+    aws:'Na AWS: DynamoDB para o catálogo, SNS para avisos e SQS para pedidos.'},
+  {re:/telefonist|estoquista|repositor|embalador|comprador|almoxarife|inspetor de qualidade/i, short:'comércio', roleCat:'compute',
+    tech:'Atendimento, estoque e pedidos', svcs:['dynamodb', 'sns', 'cloudwatch'],
+    why:'Atender, controlar estoque e acompanhar pedidos é operar produto e relacionamento.',
+    aws:'Na AWS: DynamoDB para o catálogo, SNS para avisos e CloudWatch para acompanhar.'},
+  {re:/caminh|estivador|maquinista|aeroporto|controlador de tr[aá]fego|operador de log/i, short:'transporte', roleCat:'network',
+    tech:'Logística, rotas e operação', svcs:['route53', 'sqs', 'cloudwatch'],
+    why:'Planejar rota, acompanhar entrega e reagir a imprevistos é arquitetar fluxos com monitoramento.',
+    aws:'Na AWS: Route 53 para endereços, SQS para pedidos e CloudWatch para acompanhar.'},
+  {re:/gesseir|soldador|caldeireir/i, short:'construção', roleCat:'network',
+    tech:'Estrutura, execução e segurança', svcs:['vpc', 'elb', 'autoscaling'],
+    why:'Executar com segurança e planejar estrutura é projetar rede, distribuição e capacidade.',
+    aws:'Na AWS: VPC para o alicerce, ELB para distribuir e Auto Scaling para crescer.'},
+  {re:/pod[oó]log|optometr|quiropr|acupuntur|massoterap|doula|parteira|fonoaudi|dental|hospital/i, short:'saúde', roleCat:'security',
+    tech:'Cuidado, protocolo e acompanhamento', svcs:['cloudwatch', 'iam', 'kms'],
+    why:'Acompanhar sinais, seguir protocolo e registrar o cuidado é operar serviços em produção com segurança.',
+    aws:'Na AWS: CloudWatch para sinais, IAM para acesso e KMS para proteção.'},
+  {re:/mediador|[aá]rbitr|conciliad|escriv|not[aá]ri|tabeli|oficial de justi|assistente jur[ií]dic|estagi[aá]rio de direito|dpo|compliance/i, short:'direito', roleCat:'security',
+    tech:'Governança, registros e mediação', svcs:['iam', 'kms', 'cloudtrail'],
+    why:'Mediar conflitos e registrar decisões exige governança, acesso controlado e auditoria.',
+    aws:'Na AWS: IAM para permissões, KMS para proteção e CloudTrail para auditoria.'},
+  {re:/devops|\bsre\b|sysadmin|\bdba\b|suporte|help desk|\bqa\b|machine learning|rob[oó]tic|business intelligence|analista de bi|banco de dados|software|datacenter|acessibilidade/i, short:'tecnologia', roleCat:'compute',
+    tech:'Engenharia de software, dados e operações', svcs:['ec2', 'lambda', 'apigw', 'wellarch'],
+    why:'Construir, integrar e operar software é o núcleo da tecnologia em nuvem.',
+    aws:'Na AWS: EC2 para servidores, Lambda para eventos e API Gateway para expor.'},
+  {re:/cerimonial|wedding|concierge|turismo|viagens/i, short:'eventos', roleCat:'storage',
+    tech:'Eventos, acervo e experiência', svcs:['s3', 'sqs', 'cloudfront'],
+    why:'Organizar eventos e acervo é orquestrar conteúdo, filas e entrega.',
+    aws:'Na AWS: S3 para o acervo, SQS para a fila de produção e CloudFront para divulgação.'},
+  {re:/assistente social|conselheiro tutelar|educador social|servi[çc]o social/i, short:'social', roleCat:'integration',
+    tech:'Atenção social, escuta e rede de apoio', svcs:['sns', 'sqs', 'iam'],
+    why:'Acolher, encaminhar e acompanhar casos é orquestrar pessoas, filas e comunicação.',
+    aws:'Na AWS: SNS para comunicar a rede, SQS para a fila de casos e IAM para acesso.'},
+];
+
+const CROSS_RULES = [
+  {re:/atend|client|acolh|recepc|balc[aã]o/i, short:'atendimento', roleCat:'integration', tech:'Suporte e relacionamento com o cliente', svcs:['sns', 'apigw', 'iam'],
+    why:'Atender bem é entender o pedido, responder no tempo e registrar o que aconteceu: o mesmo que suporte e experiência do cliente em nuvem.',
+    aws:'Na AWS: API Gateway para a entrada, SNS para responder e IAM para controlar o acesso.'},
+  {re:/lider|coorden|supervis|gerenc|equipe|time|facilitador|coach/i, short:'liderança', roleCat:'management', tech:'Coordenação técnica e governança', svcs:['iam', 'cloudwatch', 'wellarch'],
+    why:'Coordenar pessoas e revisar trabalho vira definição de papéis, padrões e acompanhamento.',
+    aws:'Na AWS: IAM para papéis, CloudWatch para acompanhar e Well-Architected para revisar.'},
+  {re:/organiz|planej|priorid|processo|rotina|agenda/i, short:'organização', roleCat:'management', tech:'Arquitetura de processos e filas', svcs:['sqs', 'autoscaling', 'cloudwatch'],
+    why:'Organizar demandas e priorizar é desenhar fluxos com filas, capacidade e métricas.',
+    aws:'Na AWS: SQS para desacoplar, Auto Scaling para capacidade e CloudWatch para acompanhar.'},
+  {re:/criativ|arte|m[uú]sic|desenh|escrev|publicid|conte[uú]do/i, short:'criação', roleCat:'storage', tech:'Criação e distribuição de conteúdo', svcs:['s3', 'cloudfront', 'lambda'],
+    why:'Criar, organizar e entregar conteúdo é montar um pipeline de mídia na nuvem.',
+    aws:'Na AWS: S3 para o acervo, CloudFront para entrega e Lambda para automações.'},
+  {re:/analis|dados|pesquis|estat[ií]stic|planilha|indicador|m[eé]trica/i, short:'análise', roleCat:'database', tech:'Análise de dados e decisão', svcs:['s3', 'athena', 'kinesis'],
+    why:'Coletar, organizar e interpretar evidências é a base de analytics na nuvem.',
+    aws:'Na AWS: S3 para os dados, Athena para consultas SQL e Kinesis para fluxo em tempo real.'},
+  {re:/ensin|educa|aula|trein|mentor|tutor/i, short:'ensino', roleCat:'integration', tech:'Educação e documentação técnica', svcs:['s3', 'cloudfront', 'iam'],
+    why:'Explicar com clareza e organizar materiais é essencial para documentação e treinamento.',
+    aws:'Na AWS: S3 para materiais, CloudFront para entrega e IAM para acesso.'},
+  {re:/cuid|paciente|sa[uú]de|cl[ií]nic|acompanh/i, short:'cuidado', roleCat:'security', tech:'Operação, monitoramento e cuidado com o serviço', svcs:['cloudwatch', 'iam', 'kms'],
+    why:'Acompanhar sinais, agir quando algo sai da faixa e registrar o cuidado é operar um serviço em produção.',
+    aws:'Na AWS: CloudWatch para métricas e alarmes, IAM e KMS para acesso e proteção.'},
+  {re:/vend|negoci|com[eé]rcio|loja|cliente/i, short:'negociação', roleCat:'compute', tech:'Produto e experiência do cliente', svcs:['dynamodb', 'cloudfront', 'sns'],
+    why:'Entender o cliente, mostrar valor e acompanhar o pedido é construir produto e relacionamento.',
+    aws:'Na AWS: DynamoDB para o catálogo, CloudFront para a vitrine e SNS para avisos.'},
+  {re:/seguran|vigia|protege|defend|guarda/i, short:'segurança', roleCat:'security', tech:'Segurança e resposta a incidentes', svcs:['iam', 'waf', 'cloudtrail'],
+    why:'Prevenir, detectar e registrar é o ciclo de segurança.',
+    aws:'Na AWS: IAM, WAF e CloudTrail.'},
+  {re:/dirig|entreg|log[ií]stic|rota|transport/i, short:'logística', roleCat:'network', tech:'Roteamento e logística', svcs:['route53', 'sqs', 'cloudwatch'],
+    why:'Planejar rota, acompanhar entrega e reagir a imprevistos é arquitetar fluxos com monitoramento.',
+    aws:'Na AWS: Route 53, SQS e CloudWatch.'},
+];
+
+const PROFILES = {
+  reparos:{name:'Operações e manutenção de sistemas', desc:'Diagnosticar, corrigir e documentar: o mesmo ciclo de SRE e suporte de infraestrutura.'},
+  saude:{name:'Cuidado, segurança e conformidade', desc:'Proteger dados sensíveis, acompanhar sinais e seguir protocolos.'},
+  educacao:{name:'Educação e documentação técnica', desc:'Traduzir conhecimento em material claro e formar pessoas.'},
+  direito:{name:'Governança, privacidade e auditoria', desc:'Regras, evidências e registro do que aconteceu.'},
+  artes:{name:'Mídia, conteúdo e distribuição digital', desc:'Criar, armazenar e entregar conteúdo com qualidade.'},
+  comercio:{name:'Produto e experiência do cliente', desc:'Entender a jornada e construir o que o cliente precisa.'},
+  gastronomia:{name:'Processos e operação de serviços', desc:'Filas, prioridades e tempo de atendimento sob pressão.'},
+  transporte:{name:'Logística e infraestrutura', desc:'Rotas, fluxos e acompanhamento em tempo real.'},
+  construcao:{name:'Infraestrutura e redes', desc:'Planejar estrutura, capacidade e crescimento.'},
+  gestao:{name:'Gestão de produtos e FinOps', desc:'Indicadores, custos e priorização com clareza.'},
+  tecnologia:{name:'Desenvolvimento de soluções em nuvem', desc:'Construir, integrar e entregar software.'},
+  seguranca:{name:'Segurança e resposta a incidentes', desc:'Prevenir, detectar e auditar o que acontece.'},
+  beleza:{name:'Atendimento, agenda e experiência', desc:'Organizar demanda e encantar o cliente.'},
+  atendimento:{name:'Experiência do cliente e suporte', desc:'Ouvir, responder e registrar o atendimento.'},
+  lideranca:{name:'Coordenação técnica e governança', desc:'Papéis, padrões e acompanhamento de pessoas.'},
+  organizacao:{name:'Arquitetura de processos', desc:'Fluxos, prioridades e capacidade.'},
+  criacao:{name:'Mídia e conteúdo', desc:'Criar, organizar e distribuir conteúdo.'},
+  analise:{name:'Engenharia e análise de dados', desc:'Coletar, consultar e interpretar dados.'},
+  ensino:{name:'Educação técnica', desc:'Explicar, documentar e treinar.'},
+  cuidado:{name:'Operações e confiabilidade', desc:'Monitorar, agir e registrar.'},
+  negociacao:{name:'Produto e relacionamento', desc:'Valor para o cliente e acompanhamento.'},
+  segurancaSkill:{name:'Segurança e resposta a incidentes', desc:'Prevenir, detectar e auditar.'},
+  logistica:{name:'Logística e infraestrutura', desc:'Rotas, fluxos e acompanhamento.'},
+  ciencia:{name:'Pesquisa aplicada e análise de dados', desc:'Investigar, medir e interpretar evidências.'},
+  comunicacao:{name:'Comunicação e produção de conteúdo', desc:'Escrever, editar e distribuir informação.'},
+  agro:{name:'Operação de campo e dados', desc:'Acompanhar produção, sensores e resultados.'},
+  eventos:{name:'Produção cultural e curadoria', desc:'Organizar acervo, eventos e experiências.'},
+  oficios:{name:'Ofícios criativos e produção', desc:'Criar peças, protótipos e pequenos lotes.'},
+  financas:{name:'Finanças, custos e governança', desc:'Controlar recursos, risco e conformidade.'},
+  limpeza:{name:'Operação, rotina e confiabilidade', desc:'Manter o ambiente saudável e previsível.'},
+  rh:{name:'Pessoas, papéis e cultura', desc:'Desenvolver equipes e definir responsabilidades.'},
+  idiomas:{name:'Comunicação multilíngue', desc:'Traduzir contexto e adaptar a mensagem.'},
+  informacao:{name:'Gestão da informação e acervo', desc:'Classificar, preservar e recuperar conhecimento.'},
+  esportes:{name:'Treino, disciplina e métricas', desc:'Medir desempenho e evoluir com consistência.'},
+  servicos:{name:'Serviço público, protocolo e emergência', desc:'Agir sob pressão seguindo procedimentos.'},
+  social:{name:'Atenção social e políticas públicas', desc:'Escutar, encaminhar e acompanhar em rede.'},
+};
+const GENERIC_PROFILE = {name:'Trilha inicial em nuvem', desc:'Ainda sem domínio claro: comece por fundamentos (CLF-C02) e experimente dados, segurança e produto.'};
+const GENERIC_FREE = {
+  short:'prática geral', roleCat:'management',
+  tech:'Resolução de problemas e colaboração', svcs:['cloudwatch', 'iam', 'sqs'],
+  why:'Toda prática profissional tem um núcleo de resolver problemas, organizar informação e trabalhar com pessoas: na nuvem isso vira operação, segurança e integração.',
+  aws:'Na AWS: CloudWatch para enxergar, IAM para acessos e SQS para organizar o trabalho.',
+};
+
+function profileOf(short){
+  const key = String(short).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return PROFILES[key] || GENERIC_PROFILE;
+}
+
+function translateInput(text){
+  const out = [];
+  const dom = DOMAINS.find(d => d.re.test(text));
+  if (dom) out.push({skill:text, tech:dom.tech, why:dom.why, aws:dom.aws, svcs:dom.svcs.slice(), roleCat:dom.roleCat, profile:profileOf(dom.short)});
+  CROSS_RULES.forEach(r => {
+    if (!r.re.test(text)) return;
+    if (out.some(b => b.tech === r.tech)) return;
+    out.push({skill:text + ' · ' + r.short, tech:r.tech, why:r.why, aws:r.aws, svcs:r.svcs.slice(), roleCat:r.roleCat, profile:profileOf(r.short)});
+  });
+  if (!out.length) out.push({skill:text, tech:GENERIC_FREE.tech, why:GENERIC_FREE.why, aws:GENERIC_FREE.aws, svcs:GENERIC_FREE.svcs.slice(), roleCat:GENERIC_FREE.roleCat, profile:GENERIC_PROFILE});
+  return out.slice(0, 3);
+}
+
+/* ================= ESTADO ================= */
+const state = {
+  area:'psi',
+  selected:new Set(),
+  freeSkills:[],
+  freeProfession:'',
+  inputTab:'prof',
+  variant:0,
+  lastServices:[],
+};
+
+/* ================= ELEMENTOS ================= */
+const hud = document.querySelector('.hud');
+const mainEl = $('#main');
+const startScreen = $('#startScreen');
+
+/* ================= SÍNTESE ================= */
+function servicesOf(pair){
+  const text = pair.aws + ' ' + pair.why;
+  const ids = SERVICES.filter(s => s.alias.test(text)).map(s => s.id);
+  return ids.length ? Array.from(new Set(ids)) : ['wellarch'];
+}
+
+function currentBridges(){
+  const area = AREAS.find(a => a.id === state.area);
+  const bridges = [];
+  if (state.freeProfession.trim()){
+    translateInput(state.freeProfession).forEach(b => bridges.push(Object.assign({area:state.freeProfession.trim()}, b)));
+  }
+  area.pairs.forEach((p, i) => {
+    if (state.selected.has(i)) bridges.push(Object.assign({area:area.label}, p, {svcs:servicesOf(p)}));
+  });
+  state.freeSkills.forEach(txt => translateInput(txt).forEach(b => bridges.push(Object.assign({area:area.label}, b))));
+  return bridges;
+}
+
+function buildReport(bridges){
+  const counts = new Map();
+  bridges.forEach(b => b.svcs.forEach(id => counts.set(id, (counts.get(id) || 0) + 1)));
+  const services = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).map(([id]) => SVC_BY_ID[id]).filter(Boolean);
+
+  const catCount = {};
+  bridges.forEach(b => { if (b.roleCat) catCount[b.roleCat] = (catCount[b.roleCat] || 0) + 2; });
+  services.forEach(s => { catCount[s.cat] = (catCount[s.cat] || 0) + 1; });
+  const topCat = Object.keys(catCount).sort((a, b) => catCount[b] - catCount[a])[0] || 'management';
+  const profBridge = bridges.find(b => b.profile);
+  const role = profBridge ? profBridge.profile : (ROLES[topCat] || ROLES.management);
+
+  const area = AREAS.find(a => a.id === state.area);
+  const areaLabel = (state.freeProfession || '').trim() || area.label;
+  const headline = HEADLINES[state.variant % HEADLINES.length]
+    .replace('{area}', areaLabel).replace('{role}', role.name.toLowerCase());
+
+  const top = services.slice(0, 3);
+  const fallback = [SVC_BY_ID.iam, SVC_BY_ID.cloudwatch, SVC_BY_ID.s3];
+  while (top.length < 3) top.push(fallback[top.length]);
+  const project = generateProject(bridges, services, state.variant);
+
+  const path = [
+    '<b>Base CLF-C02:</b> conceitos de nuvem, responsabilidade compartilhada, custos e serviços principais.',
+    '<b>Aprofunde:</b> ' + top[0].icon + ' ' + top[0].name + ' e ' + top[1].icon + ' ' + top[1].name + '.',
+    '<b>Prática:</b> ' + project,
+  ];
+
+  return {bridges, services, role, headline, project, path};
+}
+
+/* ================= RENDER ================= */
+function msg(text, kind){
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function renderAreaChips(){
+  $('#areaChips').innerHTML = AREAS.map(a =>
+    '<button class="areaChip" type="button" data-area="' + a.id + '" aria-pressed="' + (a.id === state.area) + '">' + a.emoji + ' ' + a.label + '</button>'
+  ).join('');
+}
+
+function renderSkillList(){
+  const area = AREAS.find(a => a.id === state.area);
+  $('#skillList').innerHTML = area.pairs.map((p, i) =>
+    '<button class="skillChip" type="button" data-i="' + i + '" aria-pressed="' + state.selected.has(i) + '">' + p.skill + '</button>'
+  ).join('');
+  $('#cntProf').textContent = state.selected.size;
+}
+
+function renderFreeList(){
+  $('#freeList').innerHTML = state.freeSkills.map((s, i) =>
+    '<span class="freeChip">' + esc(s) + '<button type="button" data-free="' + i + '" aria-label="Remover ' + esc(s) + '">×</button></span>'
+  ).join('');
+  $('#cntFree').textContent = state.freeSkills.length;
+}
+
+function renderProfList(){
+  $('#profList').innerHTML = state.freeProfession.trim()
+    ? '<span class="freeChip prof">🧑 ' + esc(state.freeProfession) + '<button type="button" data-prof="1" aria-label="Remover profissão livre">×</button></span>'
+    : '';
+}
+
+function setInputTab(name){
+  state.inputTab = name;
+  const prof = name === 'prof';
+  $('#tabBtnProf').setAttribute('aria-selected', String(prof));
+  $('#tabBtnFree').setAttribute('aria-selected', String(!prof));
+  $('#tabBtnProf').tabIndex = prof ? 0 : -1;
+  $('#tabBtnFree').tabIndex = prof ? -1 : 0;
+  $('#tabProf').hidden = !prof;
+  $('#tabFree').hidden = prof;
+}
+
+function renderStats(bridges, services){
+  $('#statSkills').textContent = bridges.length;
+  $('#statSvcs').textContent = services.length;
+}
+
+function renderReport(){
+  const bridges = currentBridges();
+  if (!bridges.length){
+    $('#reportTitle').textContent = 'Escolha suas habilidades para começar';
+    $('#roleName').textContent = '';
+    $('#roleDesc').textContent = '';
+    $('#reportBody').innerHTML = '<div class="reportEmpty"><b>Como funciona:</b> marque uma ou mais habilidades da sua área (ou escreva as suas) e eu gero uma tradução para o mundo AWS: perfil sugerido, pontes, caixa de ferramentas, trilha e projeto.</div>';
+    renderStats([], []);
+    return;
+  }
+  const rep = buildReport(bridges);
+  $('#reportTitle').textContent = rep.headline;
+  $('#roleName').textContent = 'Perfil sugerido: ' + rep.role.name;
+  $('#roleDesc').textContent = rep.role.desc;
+
+  const toolbox = rep.services.length
+    ? '<div class="svcChips">' + rep.services.map(s => '<span class="svcChip"><span class="ico" aria-hidden="true">' + s.icon + '</span>' + s.name + '</span>').join('') + '</div>'
+    : '<p class="roleDesc">Ainda sem serviços específicos: escolha mais habilidades.</p>';
+
+  const bridgeCards = rep.bridges.map(b =>
+    '<article class="bridge">' +
+      '<p class="bPair"><span class="bYou">' + esc(b.skill) + '</span><span class="bArrow" aria-hidden="true">→</span><span class="bTech">' + esc(b.tech) + '</span></p>' +
+      '<p class="bWhy">' + esc(b.why) + '</p>' +
+      '<div class="bSvcs">' + b.svcs.map(id => SVC_BY_ID[id] ? '<span class="bSvc">' + SVC_BY_ID[id].icon + ' ' + SVC_BY_ID[id].name + '</span>' : '').join('') + '</div>' +
+    '</article>'
+  ).join('');
+
+  $('#reportBody').innerHTML =
+    '<h3>🧰 Sua caixa de ferramentas AWS</h3>' + toolbox +
+    '<h3>🌉 As pontes</h3>' + bridgeCards +
+    '<h3>🧭 Trilha sugerida</h3><ol class="pathList">' + rep.path.map(p => '<li>' + p + '</li>').join('') + '</ol>' +
+    '<h3>🛠️ Projeto para praticar</h3><div class="projectBox">' + esc(rep.project) + '</div>';
+
+  renderStats(rep.bridges, rep.services);
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.5, 'triangle', 0.011);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.75, 'sine', 0.013);
+      step++;
+    }, 500);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    gen: () => { tone(440, 0.1, 'sine', 0.03); tone(660, 0.12, 'sine', 0.03, 0.08); tone(880, 0.14, 'sine', 0.03, 0.16); },
+    hint: () => tone(880, 0.1, 'sine', 0.025),
+  };
+})();
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  hud.inert = true;
+  mainEl.inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  hud.inert = false;
+  mainEl.inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ================= EVENTOS ================= */
+$('#tabBtnProf').addEventListener('click', () => { setInputTab('prof'); sfx.click(); });
+$('#tabBtnFree').addEventListener('click', () => { setInputTab('free'); sfx.click(); });
+document.querySelector('.inputTabs').addEventListener('keydown', e => {
+  const tabs = ['prof', 'free'];
+  const idx = tabs.indexOf(state.inputTab);
+  let next = idx;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') next = (idx + 1) % 2;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = 1;
+  else return;
+  e.preventDefault();
+  setInputTab(tabs[next]);
+  $('#' + (tabs[next] === 'prof' ? 'tabBtnProf' : 'tabBtnFree')).focus();
+});
+
+$('#areaChips').addEventListener('click', e => {
+  const b = e.target.closest('.areaChip');
+  if (!b) return;
+  state.area = b.dataset.area;
+  state.selected.clear();
+  renderAreaChips();
+  renderSkillList();
+  renderReport();
+  sfx.click();
+});
+
+$('#skillList').addEventListener('click', e => {
+  const b = e.target.closest('.skillChip');
+  if (!b) return;
+  const i = Number(b.dataset.i);
+  if (state.selected.has(i)) state.selected.delete(i);
+  else state.selected.add(i);
+  b.setAttribute('aria-pressed', String(state.selected.has(i)));
+  $('#cntProf').textContent = state.selected.size;
+  renderReport();
+  sfx.click();
+});
+
+function addFree(){
+  const input = $('#freeInput');
+  const txt = input.value.trim();
+  if (!txt) return;
+  if (state.freeSkills.includes(txt)){ msg('Essa habilidade já está na lista.', 'warn'); return; }
+  state.freeSkills.push(txt);
+  input.value = '';
+  renderFreeList();
+  renderReport();
+  sfx.click();
+}
+function applyProf(){
+  const txt = $('#freeProfInput').value.trim();
+  if (!txt) return;
+  state.freeProfession = txt;
+  $('#freeProfInput').value = '';
+  renderProfList();
+  renderFreeList();
+  renderReport();
+  sfx.click();
+}
+$('#btnApplyProf').addEventListener('click', applyProf);
+$('#freeProfInput').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); applyProf(); } });
+$('#profList').addEventListener('click', e => {
+  const b = e.target.closest('[data-prof]');
+  if (!b) return;
+  state.freeProfession = '';
+  renderProfList();
+  renderFreeList();
+  renderReport();
+});
+$('#btnAddFree').addEventListener('click', addFree);
+$('#freeInput').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addFree(); } });
+$('#freeList').addEventListener('click', e => {
+  const b = e.target.closest('[data-free]');
+  if (!b) return;
+  state.freeSkills.splice(Number(b.dataset.free), 1);
+  renderFreeList();
+  renderReport();
+});
+
+$('#btnGen').addEventListener('click', () => {
+  if (!currentBridges().length){ msg('Escolha pelo menos uma habilidade para gerar a tradução. 🌉', 'warn'); return; }
+  state.variant++;
+  renderReport();
+  sfx.gen();
+  msg('Nova versão gerada. Mude as habilidades para ver outras pontes. ✨', 'ok');
+});
+
+$('#btnClear').addEventListener('click', () => {
+  state.selected.clear();
+  state.freeSkills = [];
+  state.freeProfession = '';
+  $('#freeProfInput').value = '';
+  state.variant = 0;
+  renderSkillList();
+  renderProfList();
+  renderFreeList();
+  renderReport();
+  sfx.click();
+});
+
+$('#btnStart').addEventListener('click', () => {
+  startScreen.classList.add('hidden');
+  sfx.unlock();
+  sfx.startMusic();
+  mainEl.focus();
+});
+$('#btnHub').addEventListener('click', goHub);
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+renderAreaChips();
+renderSkillList();
+renderProfList();
+renderFreeList();
+setInputTab('prof');
+renderReport();
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>

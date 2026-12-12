@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuvem Birds · CLF-C02</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#eef5f0; --panel:#fffdf7; --panel2:#eef6ef;
+    --ink:#20302a; --muted:#6b7d72; --line:#d5e2d2;
+    --sky1:#bfe6ff; --sky2:#eaf7ff; --grass:#8fd694; --wood:#d9a05b;
+    --red:#ef6a6a; --green:#5fd3a6; --blue:#6db3f2; --yellow:#ffd166; --purple:#b58cf2;
+    --compute:#6db3f2; --storage:#5fd3a6; --database:#b58cf2; --network:#ffa94d;
+    --security:#ff8fb1; --management:#ffd166; --integration:#4dd0e1;
+  }
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -6%, #dff1e4 0, transparent 52%),
+      radial-gradient(820px 500px at 98% 2%, #dcefff 0, transparent 48%),
+      var(--bg);
+  }
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:3px solid #1f6feb; outline-offset:2px}
+  .skip{position:fixed; left:12px; top:-64px; z-index:500; background:var(--yellow); color:var(--ink); padding:9px 16px; border-radius:8px; font-weight:900; text-decoration:none; transition:top .15s}
+  .skip:focus{top:12px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky; top:0; z-index:30; padding:10px 16px 0;
+    background:rgba(238,245,240,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .hudTop{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:900; font-size:20px; letter-spacing:.2px; display:flex; align-items:center; gap:8px}
+  .brand .badge{font-size:9.5px; letter-spacing:.12em; background:var(--yellow); color:var(--ink); border-radius:99px; padding:3px 7px}
+  .hudBtns{margin-left:auto; display:flex; gap:6px}
+  .iconbtn{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover{border-color:var(--green)}
+  .hudStats{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0}
+  .stat{display:flex; align-items:baseline; gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
+  .stat span{font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .stat b{font-size:14px}
+  .progress{height:5px; margin-top:8px; background:#dbe8d8; border-radius:99px 99px 0 0; overflow:hidden}
+  .progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--green),var(--yellow),var(--red)); transition:width .25s}
+
+  /* ---------- PALCO ---------- */
+  main{max-width:1240px; margin:0 auto; padding:14px 16px 22px; display:flex; flex-direction:column; gap:12px}
+  main:focus{outline:none}
+  .board{display:grid; grid-template-columns:1.55fr .85fr; gap:12px; align-items:start}
+  .stageCol{display:flex; flex-direction:column; gap:10px; min-width:0}
+
+  .needCard{
+    display:flex; gap:11px; align-items:flex-start;
+    background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px 14px;
+    box-shadow:0 8px 22px rgba(70,90,70,.07);
+  }
+  .pigFace{font-size:34px; line-height:1; flex:none}
+  .needWrap{min-width:0; flex:1}
+  .needTop{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px}
+  .levelTag{font-size:10px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  .themeTag{font-size:9.5px; font-weight:900; background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:2px 7px; color:var(--muted)}
+  .needList{display:flex; flex-direction:column; gap:5px}
+  .needItem{display:flex; align-items:flex-start; gap:7px; background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:5px 7px}
+  .needItem p{font-size:11.5px; line-height:1.32; font-weight:650; flex:1; min-width:0}
+  .needItem .tNum{width:18px; height:18px; border-radius:50%; background:var(--yellow); color:#2c2418; font-size:10px; font-weight:900; display:grid; place-items:center; flex:none; margin-top:1px}
+  .needItem .tState{font-size:14px; line-height:1.2; flex:none}
+  .needItem.done{opacity:.55}
+  .needItem.done p{text-decoration:line-through}
+  .needActions{display:flex; gap:8px; margin-top:8px}
+
+  .canvasWrap{position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--sky2); box-shadow:0 8px 22px rgba(70,90,70,.07)}
+  canvas{display:block; width:100%; aspect-ratio:16/9; height:auto; touch-action:none; cursor:crosshair}
+  canvas:focus-visible{outline:3px solid #1f6feb; outline-offset:-3px}
+  canvas.dragging{cursor:grabbing}
+  .aimRow{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:9px 12px;
+  }
+  .aimRow label{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:900; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
+  .aimRow input[type=range]{width:110px; accent-color:var(--green)}
+  .aimInfo{font-size:11px; font-weight:800; color:var(--muted); margin-left:auto}
+  .btnPrimary{
+    border:0; border-radius:11px; padding:10px 20px; cursor:pointer;
+    background:var(--green); color:#10261b; font-weight:900; font-size:13.5px;
+    box-shadow:0 6px 16px rgba(95,211,166,.35);
+  }
+  .btnPrimary:hover{filter:brightness(1.04)}
+  .btnPrimary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .btnGhost{
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:11px; padding:9px 14px; cursor:pointer; font-weight:800; font-size:12.5px;
+  }
+  .btnGhost:hover{border-color:var(--green)}
+
+  /* ---------- POLEIRO ---------- */
+  .perch{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    padding:12px 13px 13px; display:flex; flex-direction:column; gap:8px;
+    box-shadow:0 8px 22px rgba(70,90,70,.07); min-width:0;
+  }
+  .perchHead{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .perchHead h2{font-size:13.5px}
+  .hintBtn{
+    margin-left:auto; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:9px; padding:7px 10px; min-height:32px; font-size:11px; font-weight:900; cursor:pointer;
+  }
+  .hintBtn:hover{border-color:var(--yellow)}
+  .selInfo{font-size:11px; color:var(--muted); font-weight:800}
+  .palette{display:flex; flex-wrap:wrap; gap:7px; overflow:auto; max-height:420px; padding:2px}
+  .svc{
+    display:flex; align-items:center; gap:6px; cursor:pointer;
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:10px; padding:7px 9px; font-size:12.5px; font-weight:800;
+    transition:transform .1s, border-color .1s, background .1s;
+  }
+  .svc:hover{transform:translateY(-1px); border-color:var(--cc)}
+  .svc .ico{font-size:16px}
+  .svc .dot{width:8px; height:8px; border-radius:50%; background:var(--cc); flex:none}
+  .svc[aria-pressed="true"]{background:#ddf3e6; border-color:var(--ink); box-shadow:0 0 0 2px rgba(32,48,42,.14)}
+  .svc:disabled{opacity:.45; cursor:not-allowed; transform:none}
+  .cat-compute{--cc:var(--compute)} .cat-storage{--cc:var(--storage)} .cat-database{--cc:var(--database)}
+  .cat-network{--cc:var(--network)} .cat-security{--cc:var(--security)} .cat-management{--cc:var(--management)}
+  .cat-integration{--cc:var(--integration)}
+  .note{
+    min-height:48px; background:var(--panel2); border:1px dashed var(--line); border-radius:11px;
+    padding:8px 10px; font-size:11.5px; line-height:1.4; color:var(--muted); font-weight:650;
+  }
+  .note b{color:var(--ink)}
+
+  /* ---------- MENSAGEM ---------- */
+  .msg{
+    min-height:40px; display:flex; align-items:center; font-size:12.5px; font-weight:800; line-height:1.35;
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:8px 11px; color:var(--muted);
+  }
+  .msg.ok{border-left-color:var(--green); color:#1f6b4e}
+  .msg.bad{border-left-color:#e0607c; color:#a1263c}
+  .msg.warn{border-left-color:var(--yellow); color:#7a5900}
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(35,45,35,.5); backdrop-filter:blur(4px)}
+  .overlay.hidden{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:92vh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:26px 26px 22px; box-shadow:0 24px 70px rgba(40,50,35,.3);
+  }
+  .sheetTop{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .sheetTop h1{font-size:31px; letter-spacing:-.5px}
+  .bigEmoji{font-size:38px}
+  .badge{font-size:10px; letter-spacing:.12em; background:var(--yellow); color:var(--ink); border-radius:99px; padding:3px 8px; font-weight:900}
+  .lead{color:var(--muted); font-size:14px; line-height:1.45; margin-bottom:14px}
+  .sheet h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 7px}
+  .rules{margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.6}
+  .rules b{color:var(--ink)}
+  .keys{display:inline-block; border:1px solid var(--line); background:var(--panel2); border-radius:5px; padding:0 5px; font-size:11px; font-weight:900; color:var(--ink)}
+  .sheetActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:20px}
+
+  /* ---------- RESULTADO ---------- */
+  .resTop{text-align:center; margin-bottom:14px}
+  .resTop .bigEmoji{font-size:58px; display:block; line-height:1.1}
+  .resTop h1{font-size:26px; margin:2px 0 4px}
+  .resScore{font-size:52px; font-weight:900; letter-spacing:-2px; line-height:1}
+  .resScore small{font-size:14px; letter-spacing:0; color:var(--muted); font-weight:800}
+  .resGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:16px 0}
+  .resGrid div{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:9px; text-align:center}
+  .resGrid b{display:block; font-size:19px}
+  .resGrid span{font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  details.review{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:6px}
+  details.review summary{cursor:pointer; font-weight:900; font-size:12.5px}
+  .reviewList{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:9px}
+  .reviewList li{border-top:1px solid var(--line); padding-top:8px; font-size:11.5px; line-height:1.4}
+  .reviewList li:first-child{border-top:0; padding-top:0}
+  .reviewList b{font-size:12px}
+  .reviewList .tag{font-size:9px; font-weight:900; background:#e0e9dc; border-radius:99px; padding:2px 6px; margin-left:5px; color:var(--muted)}
+  .reviewList p{margin-top:3px; color:var(--muted)}
+  .reviewList .why{color:#1f6b4e; font-weight:700}
+  .reviewList small{display:block; margin-top:3px; color:#a1263c; font-weight:800}
+
+  /* ---------- ACESSIBILIDADE ---------- */
+  .a11yPanel{position:fixed; inset:0; z-index:400; display:none; place-items:center; padding:16px; background:rgba(0,0,0,.6)}
+  .a11yPanel.open{display:grid}
+  .a11yBox{width:100%; max-width:390px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:16px; padding:20px 22px; box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .a11yBox h2{margin:0 0 10px; font-size:18px}
+  .a11yBox label{display:flex; align-items:center; gap:10px; padding:9px 2px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.06)}
+  .a11yBox label:last-of-type{border-bottom:0}
+  .a11yBox input{width:19px; height:19px; accent-color:var(--green); flex:none}
+  .a11yNote{font-size:11px; color:var(--muted); margin:6px 0 0}
+  .a11yBox .btnPrimary{width:100%; margin-top:12px}
+
+  .a11y-contrast{
+    --bg:#000; --panel:#0d0d0d; --panel2:#161616; --ink:#fff; --muted:#e8e8e8; --line:#9a9a9a;
+    --green:#8cf0c0; --blue:#9cc7ff; --red:#ffb0c6; --yellow:#ffe08a; --purple:#cdb4ff;
+    background:#000;
+  }
+  .a11y-contrast .hud{background:rgba(0,0,0,.92)}
+  .a11y-contrast .svc[aria-pressed="true"]{background:#123322; color:#fff}
+  .a11y-contrast .msg.ok{color:#8ff5c8}
+  .a11y-contrast .msg.bad{color:#ffb3c2}
+  .a11y-contrast .msg.warn{color:#ffe08a}
+  .a11y-contrast .reviewList .why{color:#8ff5c8}
+  .a11y-big .needItem p{font-size:14px} .a11y-big .svc{font-size:14px} .a11y-big .msg{font-size:14px}
+  .a11y-big .note{font-size:13px} .a11y-big .rules{font-size:13.5px}
+  .a11y-nomotion *, .a11y-nomotion *::before, .a11y-nomotion *::after{animation:none !important; transition:none !important}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}}
+
+  /* ---------- RESPONSIVO ---------- */
+  @media (max-width:980px){
+    .board{grid-template-columns:1fr}
+    .palette{max-height:250px}
+    .perch{order:2}
+  }
+  @media (max-width:720px){
+    .hud{padding:8px 10px 0}
+    .brand{font-size:16px}
+    .hudStats{gap:5px}
+    .stat{padding:3px 8px}
+    .stat b{font-size:12.5px}
+    main{padding:10px 10px 18px}
+    .needCard{padding:10px 11px; border-radius:14px}
+    .pigFace{font-size:28px}
+    .needItem p{font-size:11px}
+    .aimRow{padding:8px 10px; gap:7px}
+    .aimRow input[type=range]{width:84px}
+    .aimInfo{width:100%; margin-left:0}
+    .perch{border-radius:14px; padding:10px}
+    .svc{font-size:11.5px; padding:6px 8px}
+    .palette{max-height:210px}
+    .sheet{padding:18px 16px; border-radius:16px}
+    .sheetTop h1{font-size:25px}
+    .resGrid{grid-template-columns:repeat(2,1fr)}
+    .resScore{font-size:44px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o jogo</a>
+
+<header class="hud">
+  <div class="hudTop">
+    <div class="brand">🐦 Nuvem Birds <span class="badge">CLF-C02</span></div>
+    <div class="hudBtns">
+      <button class="iconbtn" id="btnA11y" type="button" title="Acessibilidade" aria-haspopup="dialog" aria-expanded="false">♿</button>
+      <button class="iconbtn" id="btnMute" type="button" title="Som ligado" aria-label="Desligar som">🎵</button>
+      <button class="iconbtn" id="btnHub" type="button" title="Voltar ao hub de jogos" aria-label="Voltar ao hub de jogos">🏠</button>
+    </div>
+  </div>
+  <div class="hudStats">
+    <div class="stat"><span>Fase</span><b id="statLevel">1/6</b></div>
+    <div class="stat"><span>Pontos</span><b id="statScore">0</b></div>
+    <div class="stat"><span>Combo</span><b id="statCombo">x0</b></div>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="progressFill"></i></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="board">
+    <section class="stageCol" aria-label="Palco do estilingue">
+      <div class="needCard">
+        <span class="pigFace" aria-hidden="true">🐷</span>
+        <div class="needWrap">
+          <div class="needTop">
+            <span class="levelTag" id="levelTag">Fase 1 de 6</span>
+            <span class="themeTag" id="themeTag">Pedido do porco</span>
+          </div>
+          <div class="needList" id="needList"></div>
+          <div class="needActions">
+            <button class="btnGhost" id="btnNext" type="button" hidden>Próxima fase ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvasWrap">
+        <canvas id="game" width="960" height="540" tabindex="0" role="application"
+          aria-label="Estilingue do Nuvem Birds. Arraste no palco para mirar, ou use os controles de ângulo e força abaixo. Aperte Lançar para disparar a ave-serviço."></canvas>
+      </div>
+
+      <div class="aimRow">
+        <label>Ângulo <input type="range" id="aimAngle" min="5" max="80" step="1" value="45"></label>
+        <label>Força <input type="range" id="aimPower" min="10" max="100" step="1" value="70"></label>
+        <button class="btnPrimary" id="btnLaunch" type="button">Lançar 🐦</button>
+        <span class="aimInfo" id="aimInfo" aria-live="polite">Ângulo 45° · Força 70%</span>
+      </div>
+    </section>
+
+    <section class="perch" aria-labelledby="perchTitle">
+      <div class="perchHead">
+        <h2 id="perchTitle">🐦 Aves-serviço</h2>
+        <button class="hintBtn" id="btnHint" type="button">💡 Dica (-5)</button>
+      </div>
+      <p class="selInfo" id="selInfo" aria-live="polite">Nenhuma ave selecionada</p>
+      <div class="palette" id="palette"></div>
+      <div class="note" id="note">Escolha uma ave para ver o que ela faz.</div>
+    </section>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite">Leia o pedido do porco e escolha a ave-serviço certa.</p>
+</main>
+
+<!-- TELA INICIAL -->
+<div class="overlay" id="startScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="sheetTop">
+      <span class="bigEmoji" aria-hidden="true">🐦</span>
+      <h1 id="startTitle">Nuvem Birds</h1>
+      <span class="badge">CLF-C02</span>
+    </div>
+    <p class="lead">O porco montou uma estrutura e fez um pedido. Escolha a ave-serviço AWS certa, puxe o estilingue e acerte a estrutura para resolver a fase.</p>
+    <h2>Como jogar</h2>
+    <ul class="rules">
+      <li>Leia o pedido do porco e escolha uma <b>ave-serviço</b> no poleiro.</li>
+      <li>Arraste no palco para mirar ou use os controles de <b>ângulo e força</b>.</li>
+      <li>Clique em <b>Lançar</b> (ou aperte <span class="keys">Espaço</span> com o palco em foco).</li>
+      <li>Acertou a estrutura com o serviço certo? Fase resolvida. Serviço errado custa 5 pontos.</li>
+      <li>Errar a mira não penaliza: ajuste e tente de novo.</li>
+    </ul>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnStart" type="button">Começar a jogar ▶</button>
+      <button class="btnGhost" id="btnA11yStart" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="overlay hidden" id="resultScreen">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="resTop">
+      <span class="bigEmoji" id="resEmoji" aria-hidden="true">🏆</span>
+      <h1 id="resTitle">Fases concluídas!</h1>
+      <div class="resScore" id="resScore">0 <small>pontos</small></div>
+    </div>
+    <div class="resGrid" id="resGrid"></div>
+    <details class="review" id="resReviewBox">
+      <summary id="resReviewSummary">Revisar pedidos</summary>
+      <ul class="reviewList" id="resReview"></ul>
+    </details>
+    <div class="sheetActions">
+      <button class="btnPrimary" id="btnRestart" type="button">Jogar novamente 🔁</button>
+      <button class="btnGhost" id="btnHubResult" type="button">🏠 Voltar ao hub</button>
+      <button class="btnGhost" id="btnA11yResult" type="button">♿ Acessibilidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACESSIBILIDADE -->
+<div class="a11yPanel" id="a11yPanel" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+  <div class="a11yBox">
+    <h2 id="a11yTitle">♿ Acessibilidade</h2>
+    <label><input type="checkbox" data-a11y="contrast"> Alto contraste</label>
+    <label><input type="checkbox" data-a11y="big"> Texto maior</label>
+    <label><input type="checkbox" data-a11y="nomotion"> Reduzir animações</label>
+    <p class="a11yNote">As preferências ficam salvas neste navegador.</p>
+    <button class="btnPrimary" id="a11yClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= DADOS AWS ================= */
+const CATS = {
+  compute:{label:'Computação', css:'--compute'},
+  storage:{label:'Armazenamento', css:'--storage'},
+  database:{label:'Banco de dados', css:'--database'},
+  network:{label:'Rede', css:'--network'},
+  security:{label:'Segurança', css:'--security'},
+  management:{label:'Gerenciamento', css:'--management'},
+  integration:{label:'Integração', css:'--integration'},
+};
+
+const ING = {
+  ec2:{name:'EC2', icon:'🖥️', cat:'compute', role:'servidor virtual com controle total do sistema operacional'},
+  lambda:{name:'Lambda', icon:'⚡', cat:'compute', role:'executa código por evento sem servidor para administrar'},
+  s3:{name:'S3', icon:'📦', cat:'storage', role:'armazenamento de objetos durável e escalável'},
+  ebs:{name:'EBS', icon:'💾', cat:'storage', role:'disco em bloco ligado a uma instância EC2'},
+  efs:{name:'EFS', icon:'🗂️', cat:'storage', role:'sistema de arquivos compartilhado entre instâncias Linux'},
+  rds:{name:'RDS', icon:'🗄️', cat:'database', role:'banco relacional gerenciado (MySQL, PostgreSQL...)'},
+  dynamodb:{name:'DynamoDB', icon:'🗃️', cat:'database', role:'banco NoSQL chave-valor de baixa latência'},
+  cloudfront:{name:'CloudFront', icon:'🌐', cat:'network', role:'CDN com cache na borda, perto do usuário'},
+  route53:{name:'Route 53', icon:'🧭', cat:'network', role:'DNS gerenciado e registro de domínios'},
+  vpc:{name:'VPC', icon:'🕸️', cat:'network', role:'rede virtual isolada com sub-redes'},
+  elb:{name:'ELB', icon:'⚖️', cat:'network', role:'distribui tráfego entre vários alvos'},
+  apigw:{name:'API Gateway', icon:'🚪', cat:'network', role:'porta de entrada gerenciada para APIs HTTP'},
+  autoscaling:{name:'Auto Scaling', icon:'📈', cat:'management', role:'ajusta a capacidade conforme a demanda'},
+  cloudwatch:{name:'CloudWatch', icon:'📊', cat:'management', role:'métricas, logs e alarmes'},
+  sqs:{name:'SQS', icon:'📬', cat:'integration', role:'fila de mensagens para desacoplar'},
+  sns:{name:'SNS', icon:'📣', cat:'integration', role:'notificações pub/sub para vários assinantes'},
+  iam:{name:'IAM', icon:'🔐', cat:'security', role:'usuários, papéis e permissões'},
+  kms:{name:'KMS', icon:'🔑', cat:'security', role:'gerencia chaves de criptografia'},
+  cloudtrail:{name:'CloudTrail', icon:'🧾', cat:'management', role:'registra chamadas de API e ações de usuários'},
+  waf:{name:'WAF', icon:'🛡️', cat:'security', role:'filtra requisições HTTP maliciosas'},
+  shield:{name:'Shield', icon:'🚧', cat:'security', role:'proteção gerenciada contra ataques DDoS'},
+  secretsmanager:{name:'Secrets Manager', icon:'🗝️', cat:'security', role:'guarda e rotaciona senhas e chaves'},
+  athena:{name:'Athena', icon:'🔎', cat:'database', role:'consulta dados no S3 com SQL, sem servidor'},
+  kinesis:{name:'Kinesis', icon:'🌊', cat:'integration', role:'processa fluxos de dados em tempo real'},
+};
+
+/* ================= PEDIDOS ================= */
+const POOL = [
+  {text:'O porco quer guardar as fotos dos produtos para sempre, mesmo se a loja fechar.', answer:'s3', hint:'Pense em guardar arquivos de forma durável.', why:'O S3 guarda objetos (fotos, vídeos, PDFs) de forma durável e escalável, sem depender de um servidor ligado.'},
+  {text:'O site da lojinha precisa aguentar muitos acessos ao mesmo tempo, dividindo o tráfego entre servidores.', answer:'elb', hint:'Distribuir tráfego entre alvos.', why:'O ELB distribui as requisições entre as instâncias, evitando que uma só receba todo o tráfego.'},
+  {text:'As senhas do cofre da lojinha precisam ser guardadas com segurança e trocadas de tempo em tempo.', answer:'secretsmanager', hint:'Cofre de segredos com rotação.', why:'O Secrets Manager guarda senhas e chaves e faz a rotação automaticamente, sem segredo no código.'},
+  {text:'O porco quer receber um aviso por e-mail sempre que chegar um pedido novo.', answer:'sns', hint:'Notificação pub/sub.', why:'O SNS publica a mensagem e entrega para todos os assinantes (e-mail, SMS...), desacoplando o envio.'},
+  {text:'Os pedidos precisam esperar numa fila enquanto o porco atende um por um, sem perder nenhum.', answer:'sqs', hint:'Fila de mensagens.', why:'O SQS guarda as mensagens numa fila para o processamento acontecer no ritmo do consumidor.'},
+  {text:'O porco quer um banco relacional para as vendas, com backup automático e integridade.', answer:'rds', hint:'Banco relacional gerenciado.', why:'O RDS é o banco relacional gerenciado: cuida de backup, atualização e integridade por você.'},
+  {text:'O porco quer um banco chave-valor rapidíssimo para o carrinho de compras.', answer:'dynamodb', hint:'NoSQL chave-valor de baixa latência.', why:'O DynamoDB é NoSQL chave-valor de baixa latência, ideal para consultas por chave em alta escala.'},
+  {text:'O porco precisa de um servidor virtual para hospedar o sistema antigo, com controle do sistema operacional.', answer:'ec2', hint:'Servidor virtual com controle total.', why:'O EC2 é o servidor virtual: você escolhe o sistema operacional e configura a máquina como quiser.'},
+  {text:'Uma função deve calcular o frete na hora da compra, sem o porco administrar servidor.', answer:'lambda', hint:'Código por evento, sem servidor.', why:'O Lambda executa código sob demanda, disparado pelo evento da compra, sem servidor para gerenciar.'},
+  {text:'O porco quer entregar imagens rapidinho para clientes de todo o Brasil, sem travar.', answer:'cloudfront', hint:'Entrega perto do usuário.', why:'O CloudFront é a CDN da AWS: cacheia o conteúdo na borda e entrega mais perto do cliente.'},
+  {text:'O porco quer um endereço fácil para a loja, tipo loja.nuvembirds.com, apontando para o servidor certo.', answer:'route53', hint:'DNS gerenciado.', why:'O Route 53 é o DNS gerenciado: resolve o nome bonito para o endereço real do servidor.'},
+  {text:'O porco precisa de proteção gerenciada contra ataques DDoS no site da lojinha.', answer:'shield', hint:'Proteção contra DDoS.', why:'O AWS Shield protege contra ataques DDoS de forma gerenciada, sem você montar defesa própria.'},
+];
+
+/* ================= ESTADO ================= */
+const state = {
+  started:false, solved:false, level:0, total:6, levels:[],
+  score:0, combo:0, bestCombo:0, correct:0, wrong:0,
+  selected:null, targets:[], shake:0, deck:[], mistakes:[],
+  aim:{deg:45, power:0.7}, drag:null, pull:null,
+  bird:null, particles:[], popups:[],
+};
+
+/* ================= UTIL ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ================= SOM ================= */
+const sfx = (() => {
+  let ctx = null, muted = false, musicTimer = null, step = 0;
+  try { muted = localStorage.getItem('nuvemMute') === '1'; } catch (e) {}
+  function ac(){
+    try {
+      if (!ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, delay){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime + (delay || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function sweep(f1, f2, dur, vol){
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t0 = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f1, t0);
+      o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const melody = [392.0, 440.0, 523.25, 440.0, 349.23, 392.0, 329.63, 392.0];
+  const bass = [98.0, 98.0, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0];
+  function startMusic(){
+    stopMusic(); step = 0;
+    musicTimer = setInterval(() => {
+      if (muted){ step++; return; }
+      tone(melody[step % melody.length], 0.5, 'triangle', 0.012);
+      if (step % 4 === 0) tone(bass[(step / 4 | 0) % bass.length], 0.8, 'sine', 0.014);
+      step++;
+    }, 480);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+  function toggleMute(){
+    muted = !muted;
+    try { localStorage.setItem('nuvemMute', muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  return {
+    unlock: () => { ac(); },
+    startMusic, stopMusic, toggleMute,
+    isMuted: () => muted,
+    click: () => tone(520, 0.06, 'sine', 0.02),
+    launch: () => sweep(220, 700, 0.18, 0.03),
+    hit: () => tone(150, 0.12, 'square', 0.04),
+    correct: () => [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.14, 'square', 0.035, i * 0.09)),
+    wrong: () => { tone(200, 0.18, 'sawtooth', 0.04); tone(150, 0.24, 'sawtooth', 0.04, 0.13); },
+    miss: () => tone(300, 0.2, 'triangle', 0.025),
+    hint: () => tone(880, 0.08, 'sine', 0.03),
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'square', 0.035, i * 0.12)),
+  };
+})();
+
+/* ================= CANVAS ================= */
+const W = 960, H = 540, GROUND = 478;
+const SLING = {x:150, y:392};
+const MAXPULL = 92;
+const GRAV = 0.33;
+const SPEED = 17;
+const BIRDR = 13;
+
+const PIG_R = 28;
+const TARGET_X2 = [690, 855];
+const TARGET_X3 = [575, 735, 895];
+function towerBlocks(cx){
+  return [
+    {x:cx-45, y:GROUND-18, w:90, h:18},
+    {x:cx-40, y:GROUND-56, w:16, h:38},
+    {x:cx+24, y:GROUND-56, w:16, h:38},
+    {x:cx-45, y:GROUND-74, w:90, h:18},
+  ];
+}
+
+const cv = $('#game');
+const ctx = cv.getContext('2d');
+(function setupCanvas(){
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+})();
+
+const paletteEl = $('#palette');
+const msgEl = $('#msg');
+const hud = document.querySelector('.hud');
+const mainEl = $('#main');
+const startScreen = $('#startScreen');
+const resultScreen = $('#resultScreen');
+
+paletteEl.innerHTML = Object.keys(ING).map(id => {
+  const ing = ING[id];
+  return '<button class="svc cat-' + ing.cat + '" type="button" data-svc="' + id + '" aria-pressed="false" title="' + CATS[ing.cat].label + '">' +
+    '<span class="ico" aria-hidden="true">' + ing.icon + '</span><span class="dot" aria-hidden="true"></span>' + ing.name +
+  '</button>';
+}).join('');
+
+/* ================= RENDER ================= */
+function feedback(text, kind){
+  msgEl.textContent = text;
+  msgEl.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function renderHud(){
+  $('#statLevel').textContent = Math.min(state.level + 1, state.total) + '/' + state.total;
+  $('#statScore').textContent = state.score;
+  $('#statCombo').textContent = 'x' + state.combo;
+  $('#progressFill').style.width = (state.level / state.total * 100) + '%';
+}
+
+function renderSelection(){
+  const locked = state.solved || !!state.bird;
+  $$('.svc').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.svc === state.selected));
+    b.disabled = locked;
+  });
+  const info = $('#selInfo'), note = $('#note');
+  if (state.selected){
+    const ing = ING[state.selected];
+    info.textContent = 'Selecionada: ' + ing.name + ' · ' + CATS[ing.cat].label;
+    note.innerHTML = '<b>' + ing.icon + ' ' + ing.name + '</b> (' + CATS[ing.cat].label + '): ' + ing.role + '.';
+  } else {
+    info.textContent = 'Nenhuma ave selecionada';
+    note.textContent = 'Escolha uma ave para ver o que ela faz.';
+  }
+  $('#btnLaunch').disabled = locked || !state.selected || state.aim.power < 0.15;
+}
+
+function renderNeedList(){
+  $('#needList').innerHTML = state.targets.map((t, i) =>
+    '<div class="needItem' + (t.alive ? '' : ' done') + '">' +
+      '<span class="tNum" aria-hidden="true">' + (i + 1) + '</span>' +
+      '<p>' + t.need.text + '</p>' +
+      '<span class="tState" role="img" aria-label="' + (t.alive ? 'porco pendente' : 'alvo resolvido') + '">' + (t.alive ? '🐷' : '✅') + '</span>' +
+    '</div>'
+  ).join('');
+}
+
+function renderLevel(){
+  const needs = state.levels[state.level];
+  const xs = needs.length === 2 ? TARGET_X2 : TARGET_X3;
+  state.targets = needs.map((need, i) => ({
+    id:i, need, alive:true, hinted:false,
+    pig:{x:xs[i], y:GROUND-102, r:PIG_R},
+    blocks:towerBlocks(xs[i]).map(b => Object.assign(b, {vx:0, vy:0, ang:0, va:0, active:false})),
+    pigBody:null,
+  }));
+  state.shake = 0;
+  $('#levelTag').textContent = 'Fase ' + (state.level + 1) + ' de ' + state.total + ' · ' + needs.length + ' alvos';
+  $('#themeTag').textContent = needs.length > 1 ? 'Pedidos dos porcos' : 'Pedido do porco';
+  renderNeedList();
+  $('#btnNext').hidden = true;
+  state.solved = false;
+  state.bird = null;
+  state.drag = null;
+  state.pull = null;
+  state.selected = null;
+  state.aim = {deg:45, power:0.7};
+  syncAimControls();
+  renderHud();
+  renderSelection();
+}
+
+function syncAimControls(){
+  $('#aimAngle').value = Math.round(state.aim.deg);
+  $('#aimPower').value = Math.round(state.aim.power * 100);
+  $('#aimInfo').textContent = 'Ângulo ' + Math.round(state.aim.deg) + '° · Força ' + Math.round(state.aim.power * 100) + '%';
+  $('#btnLaunch').disabled = state.solved || !!state.bird || !state.selected || state.aim.power < 0.15;
+}
+
+/* ================= FÍSICA ================= */
+function hitTarget(x, y){
+  for (const t of state.targets){
+    if (!t.alive) continue;
+    if (Math.hypot(x - t.pig.x, y - t.pig.y) <= t.pig.r + BIRDR) return t;
+    for (const b of t.blocks){
+      const nx = Math.max(b.x, Math.min(x, b.x + b.w));
+      const ny = Math.max(b.y, Math.min(y, b.y + b.h));
+      if (Math.hypot(x - nx, y - ny) <= BIRDR) return t;
+    }
+  }
+  return null;
+}
+
+function collides(x, y){ return !!hitTarget(x, y); }
+
+function collapse(target, x, y){
+  target.blocks.forEach(b => {
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const dist = Math.hypot(cx - x, cy - y);
+    if (dist > 260) return;
+    const f = 1 - dist / 260;
+    const a = Math.atan2(cy - y, cx - x);
+    b.active = true;
+    b.vx += Math.cos(a) * (1.4 + f * 5.5) + (Math.random() - .5) * 1.6;
+    b.vy += Math.sin(a) * (1.4 + f * 5.5) - 1.2 - f * 2.8;
+    b.va += (Math.random() - .5) * 0.22;
+  });
+  const dir = Math.sign(target.pig.x - x) || 1;
+  target.pigBody = {
+    x:target.pig.x, y:target.pig.y, ang:0, va:.14,
+    vx:dir * (1.8 + Math.random() * 2.2),
+    vy:-4.6 - Math.random() * 2,
+  };
+}
+
+function updateBodies(dt){
+  state.targets.forEach(t => {
+    t.blocks.forEach(b => {
+      if (!b.active) return;
+      b.vy += GRAV * 0.8 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.ang += b.va * dt;
+      b.vx *= 0.995;
+      if (b.y + b.h > GROUND){
+        b.y = GROUND - b.h;
+        b.vy = b.vy > 1 ? b.vy * -0.3 : 0;
+        b.vx *= 0.82;
+        b.va *= 0.7;
+        b.ang *= 0.92;
+        if (Math.abs(b.vx) < 0.05) b.vx = 0;
+        if (Math.abs(b.va) < 0.01) b.va = 0;
+      }
+      if (b.x < -b.w) b.x = -b.w;
+      if (b.x > W) b.x = W;
+    });
+    const p = t.pigBody;
+    if (p){
+      p.vy += GRAV * 0.8 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.ang += p.va * dt;
+      if (p.y + PIG_R > GROUND){
+        p.y = GROUND - PIG_R;
+        p.vy = p.vy > 1 ? p.vy * -0.35 : 0;
+        p.vx *= 0.8;
+        p.va *= 0.7;
+      }
+      if (p.x > W + PIG_R || p.x < -PIG_R) t.pigBody = null;
+    }
+  });
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - 0.04 * dt);
+}
+
+function launch(){
+  if (!state.started || state.solved || state.bird) return;
+  if (!state.selected){
+    feedback('Escolha uma ave-serviço no poleiro primeiro. 🐦', 'warn');
+    return;
+  }
+  if (state.aim.power < 0.15){
+    feedback('A força está baixa: puxe mais o estilingue ou aumente a força.', 'warn');
+    return;
+  }
+  const rad = state.aim.deg * Math.PI / 180;
+  const v = state.aim.power * SPEED;
+  state.bird = {x:SLING.x, y:SLING.y, vx:Math.cos(rad) * v, vy:-Math.sin(rad) * v, svc:state.selected};
+  state.drag = null;
+  state.pull = null;
+  sfx.launch();
+  renderSelection();
+  cv.focus();
+}
+
+function onMiss(){
+  state.bird = null;
+  sfx.miss();
+  feedback('A ave passou longe! Ajuste ângulo ou força e tente de novo. 🎯', 'warn');
+  renderSelection();
+}
+
+function onHit(x, y){
+  const target = hitTarget(x, y) || state.targets.find(t => t.alive);
+  const chosen = state.bird ? state.bird.svc : state.selected;
+  state.bird = null;
+  sfx.hit();
+  if (!target || !chosen) return;
+
+  if (chosen === target.need.answer){
+    const pts = 12 + state.combo * 2;
+    state.score += pts;
+    state.combo++;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.correct++;
+    target.alive = false;
+    collapse(target, x, y);
+    burst(x, y, ['#ffd166', '#ff8fb1', '#5fd3a6', '#ffa94d', '#6db3f2'], 34);
+    popup(x, y, '+' + pts);
+    feedback('✅ ' + ING[target.need.answer].name + '! ' + target.need.why + ' (+' + pts + ')', 'ok');
+    sfx.correct();
+    renderNeedList();
+    if (state.targets.every(t => !t.alive)){
+      state.solved = true;
+      state.score += 20;
+      feedback('✅ Todos os alvos derrubados! Fase limpa, +20 de bônus.', 'ok');
+      $('#btnNext').hidden = false;
+      $('#btnNext').focus();
+      sfx.win();
+    }
+  } else {
+    state.score = Math.max(0, state.score - 5);
+    state.combo = 0;
+    state.wrong++;
+    state.mistakes.push({need:target.need, chosen});
+    state.shake = 0.4;
+    burst(x, y, ['#c9b79c', '#a98d6b', '#8d7658'], 16);
+    feedback('❌ ' + ING[chosen].name + ' não resolve: o pedido fala de ' + CATS[ING[target.need.answer].cat].label + '. Tente outra ave. (-5)', 'bad');
+    sfx.wrong();
+    state.selected = null;
+  }
+  renderHud();
+  renderSelection();
+  syncAimControls();
+}
+
+function nextLevel(){
+  state.level++;
+  if (state.level >= state.total){ endGame(); return; }
+  renderLevel();
+  feedback('Próximo porco, próxima estrutura. 🐷', '');
+  cv.focus();
+}
+
+function endGame(){
+  state.started = false;
+  sfx.stopMusic();
+  sfx.win();
+  showResult();
+}
+
+function showResult(){
+  const total = Math.max(1, state.correct + state.wrong);
+  const acc = Math.round(state.correct / total * 100);
+  const emoji = acc >= 80 ? '🏆' : acc >= 60 ? '🌟' : '🐾';
+  const title = acc >= 80 ? 'Mira certeira!' : acc >= 60 ? 'Bom voo!' : 'Bora treinar mais!';
+  $('#resEmoji').textContent = emoji;
+  $('#resTitle').textContent = title;
+  $('#resScore').innerHTML = state.score + ' <small>pontos</small>';
+  $('#resGrid').innerHTML =
+    '<div><b>' + state.correct + '</b><span>Alvos certos</span></div>' +
+    '<div><b>' + state.wrong + '</b><span>Erros</span></div>' +
+    '<div><b>x' + state.bestCombo + '</b><span>Combo máx.</span></div>' +
+    '<div><b>' + acc + '%</b><span>Precisão</span></div>';
+
+  const seen = new Set(), review = [];
+  state.mistakes.forEach(m => {
+    if (!seen.has(m.need.text)){ seen.add(m.need.text); review.push(m); }
+  });
+  const box = $('#resReviewBox');
+  if (review.length){
+    box.hidden = false;
+    $('#resReviewSummary').textContent = 'Revisar pedidos (' + review.length + ')';
+    $('#resReview').innerHTML = review.slice(0, 8).map(m => {
+      const d = m.need, ing = ING[d.answer];
+      return '<li>' +
+        '<b>' + ing.icon + ' ' + ing.name + '</b><span class="tag">' + CATS[ing.cat].label + '</span>' +
+        '<p>“' + d.text + '”</p>' +
+        '<p class="why">' + d.why + '</p>' +
+        '<small>Você tentou ' + ING[m.chosen].name + '.</small>' +
+      '</li>';
+    }).join('');
+  } else {
+    box.hidden = true;
+  }
+  resultScreen.classList.remove('hidden');
+  $('#btnRestart').focus();
+}
+
+/* ================= PARTÍCULAS ================= */
+function burst(x, y, colors, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 5;
+    state.particles.push({
+      x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 1.5,
+      life:1, size:2 + Math.random() * 4,
+      color:colors[Math.floor(Math.random() * colors.length)],
+    });
+  }
+}
+function popup(x, y, text){ state.popups.push({x, y, text, life:1}); }
+
+/* ================= DESENHO ================= */
+function cloud(x, y, s){
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath();
+  ctx.arc(x, y, 24 * s, 0, 7);
+  ctx.arc(x + 26 * s, y - 10 * s, 30 * s, 0, 7);
+  ctx.arc(x + 58 * s, y, 22 * s, 0, 7);
+  ctx.arc(x + 28 * s, y + 8 * s, 26 * s, 0, 7);
+  ctx.fill();
+}
+
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawSling(){
+  const bx = state.bird && state.drag === null ? null : state.pull;
+  const birdX = state.drag && state.pull ? SLING.x + state.pull.x : SLING.x;
+  const birdY = state.drag && state.pull ? SLING.y + state.pull.y : SLING.y - 4;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#7a4a22';
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  ctx.moveTo(SLING.x, GROUND);
+  ctx.lineTo(SLING.x, SLING.y + 20);
+  ctx.stroke();
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(SLING.x - 17, SLING.y - 2);
+  ctx.lineTo(SLING.x, SLING.y + 16);
+  ctx.lineTo(SLING.x + 17, SLING.y - 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#5a3416';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(SLING.x - 17, SLING.y - 2);
+  ctx.lineTo(birdX, birdY);
+  ctx.lineTo(SLING.x + 17, SLING.y - 2);
+  ctx.stroke();
+}
+
+function drawStructure(){
+  state.targets.forEach(t => {
+    t.blocks.forEach(b => {
+      ctx.save();
+      ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+      ctx.rotate(b.ang);
+      ctx.fillStyle = '#d9a05b';
+      roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#a9743a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(169,116,58,.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-b.w / 2 + 5, b.h / 2 - 5);
+      ctx.lineTo(b.w / 2 - 5, -b.h / 2 + 5);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (t.alive){
+      ctx.fillStyle = '#a8e6a1';
+      ctx.beginPath();
+      ctx.arc(t.pig.x, t.pig.y, t.pig.r, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#6cbf69';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.font = '40px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.fillText('🐷', t.pig.x, t.pig.y + 2);
+      ctx.font = '900 14px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#3f6b3c';
+      ctx.fillText('?', t.pig.x, t.pig.y - t.pig.r - 12);
+    } else if (t.pigBody){
+      const p = t.pigBody;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.ang);
+      ctx.font = '40px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.fillText('🐷', 0, 0);
+      ctx.restore();
+    }
+  });
+}
+
+function drawBird(){
+  let x, y, svc;
+  if (state.bird){ x = state.bird.x; y = state.bird.y; svc = state.bird.svc; }
+  else if (state.selected){
+    svc = state.selected;
+    if (state.drag && state.pull){ x = SLING.x + state.pull.x; y = SLING.y + state.pull.y; }
+    else { x = SLING.x; y = SLING.y - 4; }
+  } else return;
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(x, y, BIRDR + 3, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = '#c99a2e';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.font = '16px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(ING[svc].icon, x, y + 1);
+}
+
+function drawPreview(){
+  if (!state.selected || state.bird || state.solved) return;
+  const rad = state.aim.deg * Math.PI / 180;
+  const v = state.aim.power * SPEED;
+  let x = SLING.x, y = SLING.y, vx = Math.cos(rad) * v, vy = -Math.sin(rad) * v;
+  ctx.fillStyle = 'rgba(44,36,24,.35)';
+  for (let i = 0; i < 130; i++){
+    x += vx; y += vy; vy += GRAV;
+    if (y > GROUND || x > W || x < 0) break;
+    if (i % 6 === 0){
+      ctx.beginPath();
+      ctx.arc(x, y, 2.6, 0, 7);
+      ctx.fill();
+    }
+  }
+}
+
+function drawParticles(){
+  state.particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, 7);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  state.popups.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = '#1f6b4e';
+    ctx.font = '900 22px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.text, p.x, p.y);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function draw(){
+  ctx.save();
+  if (state.shake > 0){
+    const s = state.shake * 16;
+    ctx.translate((Math.random() - .5) * s, (Math.random() - .5) * s);
+  }
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#bfe6ff');
+  sky.addColorStop(1, '#eaf7ff');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#ffe08a';
+  ctx.beginPath(); ctx.arc(852, 76, 34, 0, 7); ctx.fill();
+
+  cloud(150, 80, 1);
+  cloud(470, 52, .8);
+  cloud(700, 130, .6);
+
+  ctx.fillStyle = '#8fd694';
+  ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#6fbf78';
+  ctx.fillRect(0, GROUND, W, 10);
+  ctx.fillStyle = 'rgba(90,160,100,.25)';
+  for (let i = 0; i < 26; i++){
+    ctx.beginPath();
+    ctx.arc(12 + i * 38, GROUND + 18 + (i % 3) * 9, 3, 0, 7);
+    ctx.fill();
+  }
+
+  drawSling();
+  drawStructure();
+  drawPreview();
+  drawBird();
+  drawParticles();
+  ctx.restore();
+}
+
+/* ================= LOOP ================= */
+let lastTs = 0;
+function loop(ts){
+  const dt = lastTs ? Math.min(2.5, (ts - lastTs) / 16.667) : 1;
+  lastTs = ts;
+
+  if (state.bird){
+    const b = state.bird;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.vy += GRAV * dt;
+    if (collides(b.x, b.y)){
+      const px = b.x, py = b.y;
+      onHit(px, py);
+    } else if (b.y > GROUND - BIRDR || b.x > W + 80 || b.x < -80 || b.y > H + 80){
+      onMiss();
+    }
+  }
+
+  updateBodies(dt);
+
+  state.particles.forEach(p => {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.16 * dt; p.vx *= 0.995; p.life -= 0.018 * dt;
+  });
+  state.particles = state.particles.filter(p => p.life > 0);
+  state.popups.forEach(p => { p.y -= 1.1 * dt; p.life -= 0.012 * dt; });
+  state.popups = state.popups.filter(p => p.life > 0);
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ================= ENTRADA ================= */
+function toLogical(e){
+  const r = cv.getBoundingClientRect();
+  return {x:(e.clientX - r.left) * (W / r.width), y:(e.clientY - r.top) * (H / r.height)};
+}
+
+function aimFromDrag(p){
+  const px = p.x - SLING.x, py = p.y - SLING.y;
+  const d = Math.hypot(px, py) || 1;
+  const clamped = Math.min(MAXPULL, d);
+  const k = clamped / d;
+  state.pull = {x:px * k, y:py * k};
+  const dirX = -px, dirY = -py;
+  const deg = Math.atan2(-dirY, dirX) * 180 / Math.PI;
+  state.aim.deg = Math.max(5, Math.min(80, deg));
+  state.aim.power = clamped / MAXPULL;
+  syncAimControls();
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (!state.started || state.solved || state.bird) return;
+  if (!state.selected){ feedback('Escolha uma ave-serviço no poleiro primeiro. 🐦', 'warn'); return; }
+  cv.setPointerCapture(e.pointerId);
+  state.drag = toLogical(e);
+  cv.classList.add('dragging');
+  aimFromDrag(state.drag);
+});
+cv.addEventListener('pointermove', e => {
+  if (!state.drag) return;
+  state.drag = toLogical(e);
+  aimFromDrag(state.drag);
+});
+function endDrag(){
+  if (!state.drag) return;
+  const p = state.aim.power;
+  state.drag = null;
+  cv.classList.remove('dragging');
+  if (p >= 0.15) launch();
+  else { state.pull = null; syncAimControls(); }
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+cv.addEventListener('keydown', e => {
+  const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'];
+  if (!keys.includes(e.key)) return;
+  e.preventDefault();
+  if (e.key === 'ArrowLeft') state.aim.deg = Math.max(5, state.aim.deg - 2);
+  if (e.key === 'ArrowRight') state.aim.deg = Math.min(80, state.aim.deg + 2);
+  if (e.key === 'ArrowUp') state.aim.power = Math.min(1, state.aim.power + 0.04);
+  if (e.key === 'ArrowDown') state.aim.power = Math.max(0.1, state.aim.power - 0.04);
+  if (e.key === ' ' || e.key === 'Enter'){ launch(); return; }
+  syncAimControls();
+});
+
+$('#aimAngle').addEventListener('input', e => { state.aim.deg = Number(e.target.value); syncAimControls(); });
+$('#aimPower').addEventListener('input', e => { state.aim.power = Number(e.target.value) / 100; syncAimControls(); });
+$('#btnLaunch').addEventListener('click', launch);
+
+paletteEl.addEventListener('click', e => {
+  const btn = e.target.closest('.svc');
+  if (!btn || btn.disabled) return;
+  state.selected = state.selected === btn.dataset.svc ? null : btn.dataset.svc;
+  sfx.click();
+  renderSelection();
+  syncAimControls();
+});
+
+$('#btnNext').addEventListener('click', nextLevel);
+$('#btnHint').addEventListener('click', () => {
+  if (!state.started || state.solved) return;
+  const target = state.targets.find(t => t.alive);
+  if (!target) return;
+  if (target.hinted){ feedback('A dica deste alvo já foi usada.', 'warn'); return; }
+  target.hinted = true;
+  state.score = Math.max(0, state.score - 5);
+  feedback('💡 Dica: ' + target.need.hint + ' (-5 pontos)', 'warn');
+  sfx.hint();
+  renderHud();
+});
+
+/* ================= HUB ================= */
+function goHub(){
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({type:'nuvem:hub'}, '*'); return; } catch (e) {}
+  }
+  window.location.href = '../index.html';
+}
+$('#btnHub').addEventListener('click', goHub);
+$('#btnHubResult').addEventListener('click', goHub);
+
+$('#btnMute').addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  const b = $('#btnMute');
+  b.textContent = muted ? '🔇' : '🎵';
+  b.title = muted ? 'Som desligado' : 'Som ligado';
+  b.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  if (!muted) sfx.click();
+});
+
+/* ================= ACESSIBILIDADE ================= */
+const A11Y_KEY = 'nuvemA11y';
+const a11y = {contrast:false, big:false, nomotion:false};
+try { Object.assign(a11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) {}
+let lastFocus = null;
+function applyA11y(){
+  document.body.classList.toggle('a11y-contrast', a11y.contrast);
+  document.body.classList.toggle('a11y-big', a11y.big);
+  document.body.classList.toggle('a11y-nomotion', a11y.nomotion);
+  $$('[data-a11y]').forEach(i => { i.checked = !!a11y[i.dataset.a11y]; });
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch (e) {}
+}
+function openA11y(trigger){
+  lastFocus = trigger || document.activeElement;
+  $('#a11yPanel').classList.add('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'true');
+  hud.inert = true;
+  mainEl.inert = true;
+  $$('.overlay').forEach(o => { o.inert = true; });
+  $('#a11yClose').focus();
+}
+function closeA11y(){
+  $('#a11yPanel').classList.remove('open');
+  $('#btnA11y').setAttribute('aria-expanded', 'false');
+  hud.inert = false;
+  mainEl.inert = false;
+  $$('.overlay').forEach(o => { o.inert = false; });
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$('#btnA11y').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yStart').addEventListener('click', e => openA11y(e.currentTarget));
+$('#btnA11yResult').addEventListener('click', e => openA11y(e.currentTarget));
+$('#a11yClose').addEventListener('click', closeA11y);
+$$('[data-a11y]').forEach(i => i.addEventListener('change', () => { a11y[i.dataset.a11y] = i.checked; applyA11y(); }));
+$('#a11yPanel').addEventListener('keydown', e => { if (e.key === 'Escape') closeA11y(); });
+
+/* ================= INÍCIO ================= */
+function startGame(){
+  state.started = true;
+  state.level = 0;
+  state.score = 0; state.combo = 0; state.bestCombo = 0;
+  state.correct = 0; state.wrong = 0; state.mistakes = [];
+  state.particles = []; state.popups = [];
+  state.deck = shuffle(POOL.slice());
+  state.levels = [];
+  for (let i = 0; i < state.total; i++){
+    const count = i >= 3 ? 3 : 2;
+    const needs = [];
+    for (let j = 0; j < count; j++){
+      if (!state.deck.length) state.deck = shuffle(POOL.slice());
+      needs.push(state.deck.pop());
+    }
+    state.levels.push(needs);
+  }
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  renderLevel();
+  feedback('Fases valendo! Leia os pedidos e derrube todos os alvos. 🐷', '');
+  sfx.unlock();
+  sfx.startMusic();
+  cv.focus();
+}
+
+$('#btnStart').addEventListener('click', startGame);
+$('#btnRestart').addEventListener('click', startGame);
+
+applyA11y();
+const muteBtn = $('#btnMute');
+if (sfx.isMuted()){ muteBtn.textContent = '🔇'; muteBtn.title = 'Som desligado'; muteBtn.setAttribute('aria-label', 'Ligar som'); }
+renderHud();
+renderSelection();
+syncAimControls();
+requestAnimationFrame(loop);
+$('#btnStart').focus();
+})();
+</script>
+</body>
+</html>
