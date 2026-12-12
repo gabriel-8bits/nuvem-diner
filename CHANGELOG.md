@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [3.0.0] - 2026-12-11
+
+### Adicionado
+
+- Onze novos jogos: Nuvem PetShop, Nuvem Psicólogo, Nuvem Birds, Nuvem Lingua, Nuvem Quest, Nuvem Beats, Nuvem Ponte, Nuvem Explica, Nuvem Miner, Nuvem Gênio e Nuvem Sketch.
+- Hub setorizado automaticamente por `data-sector`: Arcade & Simulação, Quiz & Lógica, Criação & IA, Ritmo & Música, Idiomas & Comunicação e Carreira & Transferência.
+- Modo arquitetura no Nuvem Sketch.
+- Idiomas inglês, espanhol e francês no Nuvem Lingua.
+
+### Alterado
+
+- Os seis jogos anteriores foram atualizados para as versões atuais.
+- O botão 🏠 dos jogos volta ao hub via `postMessage` (dentro do iframe) ou `../index.html` (aberto direto).
+
 ## [2.0.0] - 2026-12-10
 
 ### Adicionado

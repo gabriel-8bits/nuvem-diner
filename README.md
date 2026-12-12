@@ -23,6 +23,19 @@ Cada jogo é um HTML autocontido (sem build, sem backend e sem dependências ext
 | 🏎️ Nuvem Racing | `jogos/nuvem-racing.html` | Manter a corrida na pista e responder perguntas da AWS para ganhar nitro. |
 | 🏗️ Nuvem Builder | `jogos/nuvem-builder.html` | Descrever uma ideia de projeto e montar a base em camadas com serviços AWS. |
 | 👗 Nuvem Fashion | `jogos/nuvem-fashion.html` | Montar o look com serviços AWS para o tema da rodada e receber notas de três jurados. |
+| 🐾 Nuvem PetShop | `jogos/nuvem-petshop.html` | Atender as zonas do petshop com o serviço AWS certo, sem deixar a paciência acabar. |
+| 🛋️ Nuvem Psicólogo | `jogos/nuvem-psicologo.html` | Traduzir demandas de pacientes em serviços AWS, sem cronômetro. |
+| 🐦 Nuvem Birds | `jogos/nuvem-birds.html` | Estilingue com física: derrubar os porcos com a ave-serviço certa. |
+| 🗣️ Nuvem Lingua | `jogos/nuvem-lingua.html` | Vocabulário técnico de AWS em inglês, espanhol e francês, com pronúncia. |
+| 🎮 Nuvem Quest | `jogos/nuvem-quest.html` | Plataforma: coletar serviços, pular nos bugs e responder no portal de cada fase. |
+| 🎛️ Nuvem Beats | `jogos/nuvem-beats.html` | Ritmo de um botão em uma DAW fictícia, com checkpoints CLF-C02. |
+| 🌉 Nuvem Ponte | `jogos/nuvem-ponte.html` | Traduzir sua profissão e habilidades para um perfil em nuvem. |
+| 💡 Nuvem Explica | `jogos/nuvem-explica.html` | Descrever serviços AWS e receber nota de clareza da IA local. |
+| ⛏️ Nuvem Miner | `jogos/nuvem-miner.html` | Gancho estilo Gold Miner: puxar os serviços da categoria pedida. |
+| 🧞 Nuvem Gênio | `jogos/nuvem-genio.html` | Adivinhador estilo Akinator para 26 conceitos AWS. |
+| 🎨 Nuvem Sketch | `jogos/nuvem-sketch.html` | Desenhar ícones de serviços ou montar arquiteturas, avaliados por IA local. |
+
+O hub agrupa os jogos por setor (Arcade & Simulação, Quiz & Lógica, Criação & IA, Ritmo & Música, Idiomas & Comunicação e Carreira & Transferência) a partir do atributo `data-sector` de cada card.
 
 ---
 
@@ -56,7 +69,18 @@ nuvem-games-clf-c02/
 │   ├── nuvem-hunt.html
 │   ├── nuvem-racing.html
 │   ├── nuvem-builder.html
-│   └── nuvem-fashion.html
+│   ├── nuvem-fashion.html
+│   ├── nuvem-petshop.html
+│   ├── nuvem-psicologo.html
+│   ├── nuvem-birds.html
+│   ├── nuvem-lingua.html
+│   ├── nuvem-quest.html
+│   ├── nuvem-beats.html
+│   ├── nuvem-ponte.html
+│   ├── nuvem-explica.html
+│   ├── nuvem-miner.html
+│   ├── nuvem-genio.html
+│   └── nuvem-sketch.html
 ├── .nojekyll               ← desativa o processamento Jekyll no GitHub Pages
 ├── CHANGELOG.md
 └── README.md
