@@ -60,6 +60,18 @@
   .selHead h1{margin:4px 0 4px; font-size:26px; letter-spacing:.2px}
   .selHead p{margin:0; color:var(--muted); font-size:14px}
   .gameGrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px}
+  #select .gameGrid{display:flex; flex-direction:column; gap:18px}
+  .sector{display:flex; flex-direction:column; gap:9px}
+  .sectorTitle{
+    font-size:11.5px; font-weight:900; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--muted); display:flex; align-items:center; gap:7px; margin:0;
+  }
+  .sectorTitle .sEmoji{font-size:15px; letter-spacing:0}
+  .sectorTitle small{
+    font-size:9px; letter-spacing:0; background:rgba(255,255,255,.06);
+    border:1px solid var(--line); border-radius:99px; padding:1px 7px; color:var(--muted);
+  }
+  .sectorGrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px}
   .gameCard{
     position:relative; display:flex; flex-direction:column; gap:10px; padding:18px;
     background:linear-gradient(180deg,var(--panel2),var(--panel));
@@ -134,7 +146,18 @@
       <button class="tab" data-src="jogos/nuvem-hunt.html">🦆 Nuvem Hunt</button>
       <button class="tab" data-src="jogos/nuvem-racing.html">🏎️ Nuvem Racing</button>
       <button class="tab" data-src="jogos/nuvem-fashion.html">👗 Nuvem Fashion</button>
-      <button class="tab" data-src="jogos/nuvem-builder.html">🏗️ Nuvem Builder <span class="new">novo</span></button>
+      <button class="tab" data-src="jogos/nuvem-builder.html">🏗️ Nuvem Builder</button>
+      <button class="tab" data-src="jogos/nuvem-petshop.html">🐾 Nuvem PetShop</button>
+      <button class="tab" data-src="jogos/nuvem-psicologo.html">🛋️ Nuvem Psicólogo</button>
+      <button class="tab" data-src="jogos/nuvem-birds.html">🐦 Nuvem Birds</button>
+      <button class="tab" data-src="jogos/nuvem-lingua.html">🗣️ Nuvem Lingua</button>
+      <button class="tab" data-src="jogos/nuvem-quest.html">🎮 Nuvem Quest</button>
+      <button class="tab" data-src="jogos/nuvem-beats.html">🎛️ Nuvem Beats</button>
+      <button class="tab" data-src="jogos/nuvem-sketch.html">🎨 Nuvem Sketch</button>
+      <button class="tab" data-src="jogos/nuvem-ponte.html">🌉 Nuvem Ponte</button>
+      <button class="tab" data-src="jogos/nuvem-explica.html">💡 Nuvem Explica</button>
+      <button class="tab" data-src="jogos/nuvem-miner.html">⛏️ Nuvem Miner</button>
+      <button class="tab" data-src="jogos/nuvem-genio.html">🧞 Nuvem Gênio <span class="new">novo</span></button>
       <button class="tab" disabled>➕ Em breve</button>
     </nav>
   </header>
@@ -143,49 +166,126 @@
     <section class="view show" id="select">
       <div class="selHead">
         <h1>Escolha um jogo</h1>
-        <p>Seis jogos para fixar CLF-C02, com mais a caminho.</p>
+        <p>Dezessete jogos para fixar CLF-C02, com mais a caminho.</p>
       </div>
       <div class="gameGrid">
-        <article class="gameCard" data-src="jogos/nuvem-diner.html" tabindex="0" role="button">
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-diner.html" tabindex="0" role="button">
           <div class="gEmoji">🍔</div>
           <h2>Nuvem Diner</h2>
           <p>Atenda os clientes escolhendo o serviço AWS certo. Arraste ou clique, com tempo, paciência e combo.</p>
           <div class="tags"><span>15 serviços</span><span>3 fases</span><span>palavras-chave</span></div>
           <button class="play">Jogar ▶</button>
         </article>
-        <article class="gameCard" data-src="jogos/nuvem-chef.html" tabindex="0" role="button">
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-chef.html" tabindex="0" role="button">
           <div class="gEmoji">🧪</div>
           <h2>Nuvem Chef</h2>
           <p>Monte a receita de serviços que resolve o pedido e receba a satisfação em % com a análise de cada ferramenta.</p>
           <div class="tags"><span>24 serviços</span><span>18 cenários</span><span>feedback por ferramenta</span></div>
           <button class="play">Jogar ▶</button>
         </article>
-        <article class="gameCard" data-src="jogos/nuvem-hunt.html" tabindex="0" role="button">
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-hunt.html" tabindex="0" role="button">
           <div class="gEmoji">🦆</div>
           <h2>Nuvem Hunt</h2>
           <p>Um Duck Hunt da nuvem: mire e atire no serviço AWS que resolve o pedido. O cachorro busca o acerto e ri do erro.</p>
           <div class="tags"><span>24 serviços</span><span>5 rodadas</span><span>tiro ao alvo</span></div>
           <button class="play">Jogar ▶</button>
         </article>
-        <article class="gameCard" data-src="jogos/nuvem-racing.html" tabindex="0" role="button">
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-racing.html" tabindex="0" role="button">
           <div class="gEmoji">🏎️</div>
           <h2>Nuvem Racing</h2>
           <p>Corrida estilo Top Gear: desvie, mantenha o carro na pista e responda perguntas da AWS para ganhar nitro.</p>
           <div class="tags"><span>24 serviços</span><span>5 perguntas</span><span>3 dificuldades</span></div>
           <button class="play">Jogar ▶</button>
         </article>
-        <article class="gameCard" data-src="jogos/nuvem-fashion.html" tabindex="0" role="button">
+        <article class="gameCard" data-sector="create" data-src="jogos/nuvem-fashion.html" tabindex="0" role="button">
           <div class="gEmoji">👗</div>
           <h2>Nuvem Fashion</h2>
           <p>Dress to Impress da nuvem: tema da rodada, look com serviços AWS em 4 peças e notas de três jurados.</p>
           <div class="tags"><span>24 serviços</span><span>8 temas</span><span>3 jurados</span></div>
           <button class="play">Jogar ▶</button>
         </article>
-        <article class="gameCard" data-src="jogos/nuvem-builder.html" tabindex="0" role="button">
+        <article class="gameCard" data-sector="create" data-src="jogos/nuvem-builder.html" tabindex="0" role="button">
           <div class="gEmoji">🏗️</div>
-          <h2>Nuvem Builder <span class="new">novo</span></h2>
+          <h2>Nuvem Builder</h2>
           <p>Descreva uma ideia de projeto e monte a base com serviços AWS. No fim, veja a % de acerto com explicações.</p>
           <div class="tags"><span>24 serviços</span><span>10 tipos de projeto</span><span>análise por camada</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-petshop.html" tabindex="0" role="button">
+          <div class="gEmoji">🐾</div>
+          <h2>Nuvem PetShop</h2>
+          <p>Cuide das zonas do petshop: cada animal tem uma necessidade e você atende com o serviço AWS certo.</p>
+          <div class="tags"><span>5 zonas</span><span>25 necessidades</span><span>24 serviços</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="quiz" data-src="jogos/nuvem-psicologo.html" tabindex="0" role="button">
+          <div class="gEmoji">🛋️</div>
+          <h2>Nuvem Psicólogo</h2>
+          <p>O paciente traz uma demanda e você responde com o serviço AWS certo. Sem cronômetro, no seu tempo.</p>
+          <div class="tags"><span>25 demandas</span><span>5 temas</span><span>sem cronômetro</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-birds.html" tabindex="0" role="button">
+          <div class="gEmoji">🐦</div>
+          <h2>Nuvem Birds</h2>
+          <p>Puxe o estilingue e acerte a estrutura do porco com a ave-serviço AWS certa para cada pedido.</p>
+          <div class="tags"><span>6 fases</span><span>12 pedidos</span><span>estilingue</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="lang" data-src="jogos/nuvem-lingua.html" tabindex="0" role="button">
+          <div class="gEmoji">🗣️</div>
+          <h2>Nuvem Lingua</h2>
+          <p>Vocabulário técnico de AWS em inglês, espanhol e francês, com pronúncia e modos de significado, termo e escuta.</p>
+          <div class="tags"><span>25 termos</span><span>3 idiomas</span><span>pronúncia</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-quest.html" tabindex="0" role="button">
+          <div class="gEmoji">🎮</div>
+          <h2>Nuvem Quest</h2>
+          <p>Plataforma com física de pulo: colete serviços, pule nos bugs e responda no portal de cada fase.</p>
+          <div class="tags"><span>3 fases</span><span>plataforma</span><span>física</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="rhythm" data-src="jogos/nuvem-beats.html" tabindex="0" role="button">
+          <div class="gEmoji">🎛️</div>
+          <h2>Nuvem Beats</h2>
+          <p>Estúdio de ritmo estilo DAW: aperte HIT no tempo e aprenda serviços AWS nos checkpoints.</p>
+          <div class="tags"><span>3 faixas</span><span>ritmo</span><span>checkpoints</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="create" data-src="jogos/nuvem-sketch.html" tabindex="0" role="button">
+          <div class="gEmoji">🎨</div>
+          <h2>Nuvem Sketch</h2>
+          <p>Desenhe o ícone do serviço ou monte uma arquitetura AWS; a IA local avalia seu traço e seu diagrama.</p>
+          <div class="tags"><span>2 modos</span><span>desenho + arquitetura</span><span>IA local</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="career" data-src="jogos/nuvem-ponte.html" tabindex="0" role="button">
+          <div class="gEmoji">🌉</div>
+          <h2>Nuvem Ponte</h2>
+          <p>Traduza sua área e habilidades para um perfil em nuvem: pontes, ferramentas AWS, trilha e projeto.</p>
+          <div class="tags"><span>4 áreas</span><span>tradutor</span><span>IA local</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="create" data-src="jogos/nuvem-explica.html" tabindex="0" role="button">
+          <div class="gEmoji">💡</div>
+          <h2>Nuvem Explica</h2>
+          <p>Descreva um serviço AWS com clareza e receba uma nota da IA com o que faltou explicar.</p>
+          <div class="tags"><span>24 serviços</span><span>clareza</span><span>IA local</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="arcade" data-src="jogos/nuvem-miner.html" tabindex="0" role="button">
+          <div class="gEmoji">⛏️</div>
+          <h2>Nuvem Miner</h2>
+          <p>Gancho oscilando no estilo Gold Miner: puxe os serviços AWS da categoria pedida em cada fase.</p>
+          <div class="tags"><span>3 fases</span><span>gancho</span><span>categorias AWS</span></div>
+          <button class="play">Jogar ▶</button>
+        </article>
+        <article class="gameCard" data-sector="quiz" data-src="jogos/nuvem-genio.html" tabindex="0" role="button">
+          <div class="gEmoji">🧞</div>
+          <h2>Nuvem Gênio <span class="new">novo</span></h2>
+          <p>Pense num serviço ou framework AWS e responda às perguntas: o gênio elimina candidatos e tenta adivinhar.</p>
+          <div class="tags"><span>26 conceitos</span><span>sim/não</span><span>adivinhador</span></div>
           <button class="play">Jogar ▶</button>
         </article>
         <article class="gameCard soon">
@@ -293,6 +393,67 @@ document.querySelectorAll('[data-a11y]').forEach(i => i.addEventListener('change
 document.getElementById('a11yPanel').addEventListener('keydown', e => { if(e.key === 'Escape') closeA11y(); });
 applyA11y();
 
+/* ---------- setores do catálogo ---------- */
+/* Para adicionar um jogo: defina data-sector no card (arcade | quiz | create | rhythm | lang | career). */
+const SECTORS = {
+  arcade:{label:'Arcade & Simulação', emoji:'🎮'},
+  quiz:{label:'Quiz & Lógica', emoji:'🧠'},
+  create:{label:'Criação & IA', emoji:'🎨'},
+  rhythm:{label:'Ritmo & Música', emoji:'🎵'},
+  lang:{label:'Idiomas & Comunicação', emoji:'🗣️'},
+  career:{label:'Carreira & Transferência', emoji:'🌉'},
+};
+const SECTOR_ORDER = ['arcade', 'quiz', 'create', 'rhythm', 'lang', 'career'];
+
+function groupGamesBySector(){
+  const grid = document.querySelector('.gameGrid');
+  if (!grid) return;
+  const cards = Array.from(grid.querySelectorAll('.gameCard[data-src]'));
+  const soon = Array.from(grid.querySelectorAll('.gameCard.soon'));
+  if (!cards.length) return;
+  grid.innerHTML = '';
+
+  SECTOR_ORDER.forEach(key => {
+    const list = cards.filter(c => c.dataset.sector === key);
+    if (!list.length) return;
+    const sec = document.createElement('section');
+    sec.className = 'sector';
+    sec.setAttribute('aria-label', SECTORS[key].label);
+    const title = document.createElement('h2');
+    title.className = 'sectorTitle';
+    title.innerHTML = '<span class="sEmoji" aria-hidden="true">' + SECTORS[key].emoji + '</span> ' + SECTORS[key].label + ' <small>' + list.length + '</small>';
+    const g = document.createElement('div');
+    g.className = 'sectorGrid';
+    list.forEach(c => g.appendChild(c));
+    sec.appendChild(title);
+    sec.appendChild(g);
+    grid.appendChild(sec);
+  });
+
+  const rest = cards.filter(c => SECTOR_ORDER.indexOf(c.dataset.sector) < 0);
+  if (rest.length){
+    const g = document.createElement('div');
+    g.className = 'sectorGrid';
+    rest.forEach(c => g.appendChild(c));
+    grid.appendChild(g);
+  }
+
+  if (soon.length){
+    const sec = document.createElement('section');
+    sec.className = 'sector';
+    const title = document.createElement('h2');
+    title.className = 'sectorTitle';
+    title.innerHTML = '<span class="sEmoji" aria-hidden="true">⏳</span> Em breve';
+    const g = document.createElement('div');
+    g.className = 'sectorGrid';
+    soon.forEach(c => g.appendChild(c));
+    sec.appendChild(title);
+    sec.appendChild(g);
+    grid.appendChild(sec);
+  }
+}
+
+groupGamesBySector();
 showHome();
 })();
 </script>
